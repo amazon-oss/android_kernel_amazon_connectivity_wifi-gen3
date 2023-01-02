@@ -155,6 +155,15 @@ typedef enum {
 	WIFI_OFFLOAD_STOP_MKEEP_ALIVE,
 } WIFI_OFFLOAD_SUB_COMMAND;
 
+/* MTK subcmds should be here */
+enum MTK_WIFI_VENDOR_SUB_COMMAND {
+	MTK_SUBCMD_TRIGGER_RESET = 1,
+	MTK_SUBCMD_NAN = 12,
+	MTK_SUBCMD_NDP = 81,
+
+	MTK_SUBCMD_STRING_CMD = 0x2454,
+};
+
 typedef enum {
 	GSCAN_EVENT_SIGNIFICANT_CHANGE_RESULTS,
 	GSCAN_EVENT_HOTLIST_RESULTS_FOUND,
@@ -220,6 +229,12 @@ enum LOGGER_ATTRIBUTE {
 	LOGGER_ATTRIBUTE_MAX	    = 3
 };
 #endif
+
+enum STRING_ATTRIBUTE {
+	STRING_ATTRIBUTE_INVALID = 0,
+	STRING_ATTRIBUTE_DATA    = 1,
+	STRING_ATTRIBUTE_MAX     = 2
+};
 
 typedef enum {
 	GSCAN_ATTRIBUTE_CAPABILITIES = 1,
@@ -440,6 +455,10 @@ extern const struct nla_policy nla_parse_wifi_attribute[
 		WIFI_ATTRIBUTE_MAX + 1];
 extern const struct nla_policy nla_get_version_policy[
 		LOGGER_ATTRIBUTE_MAX + 1];
+
+extern const struct nla_policy nla_string_cmd_policy[
+		STRING_ATTRIBUTE_MAX + 1];
+
 extern const struct nla_policy nla_parse_offloading_policy[
 		MKEEP_ALIVE_ATTRIBUTE_PERIOD_MSEC + 1];
 extern const struct nla_policy nla_get_acs_policy[
@@ -992,4 +1011,8 @@ int mtk_cfg80211_vendor_driver_memory_dump(struct wiphy *wiphy,
 int mtk_cfg80211_vendor_event_driver_error(struct _ADAPTER_T *prAdapter,
 					enum ENUM_VENDOR_DRIVER_EVENT event, UINT_32 dataLen);
 #endif
+
+int mtk_cfg80211_vendor_string_cmd(struct wiphy *wiphy,
+	struct wireless_dev *wdev, const void *data, int data_len);
+
 #endif /* _GL_VENDOR_H */

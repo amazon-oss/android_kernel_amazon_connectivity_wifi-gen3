@@ -3321,6 +3321,23 @@ end:
 	return 0;
 }
 
+int32_t mtk_cfg80211_process_str_cmd_reply(
+	IN struct wiphy *wiphy, IN char *data, IN int len)
+{
+	struct sk_buff *skb;
+
+	skb = cfg80211_vendor_cmd_alloc_reply_skb(wiphy, len);
+
+	if (!skb) {
+		DBGLOG(REQ, INFO, "%s allocate skb failed\n", __func__);
+		return -ENOMEM;
+	}
+
+	nla_put_nohdr(skb, len, data);
+
+	return cfg80211_vendor_cmd_reply(skb);
+}
+
 INT_32 mtk_cfg80211_process_str_cmd(P_GLUE_INFO_T prGlueInfo, PUINT_8 cmd, INT_32 len)
 {
 	WLAN_STATUS rStatus = WLAN_STATUS_SUCCESS;

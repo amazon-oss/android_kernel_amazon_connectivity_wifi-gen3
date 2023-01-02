@@ -667,8 +667,22 @@ static const struct wiphy_vendor_command mtk_wlan_vendor_ops[] = {
 				WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = mtk_cfg80211_vendor_driver_memory_dump,
 		VENDOR_OPS_SET_POLICY(VENDOR_CMD_RAW_DATA)
-	}
-
+	},
+	{
+		{
+			.vendor_id = OUI_MTK,
+			.subcmd = MTK_SUBCMD_STRING_CMD
+		},
+		.flags = WIPHY_VENDOR_CMD_NEED_WDEV |
+				WIPHY_VENDOR_CMD_NEED_NETDEV |
+				WIPHY_VENDOR_CMD_NEED_RUNNING,
+		.doit = mtk_cfg80211_vendor_string_cmd
+#if KERNEL_VERSION(5, 4, 0) <= LINUX_VERSION_CODE
+		,
+		.policy = nla_string_cmd_policy,
+		.maxattr = STRING_ATTRIBUTE_MAX
+#endif
+	},
 };
 
 

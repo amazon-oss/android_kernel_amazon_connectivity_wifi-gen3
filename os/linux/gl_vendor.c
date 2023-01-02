@@ -251,6 +251,12 @@ const struct nla_policy nla_get_apf_policy[
 	[APF_ATTRIBUTE_PROGRAM_LEN] = {.type = NLA_U32},
 };
 
+const struct nla_policy nla_string_cmd_policy[
+		STRING_ATTRIBUTE_MAX + 1] = {
+	[STRING_ATTRIBUTE_DATA] = { .type = NLA_STRING },
+};
+
+
 /*******************************************************************************
 *                           P R I V A T E   D A T A
 ********************************************************************************
@@ -2128,6 +2134,24 @@ int mtk_cfg80211_vendor_set_scan_mac_oui(struct wiphy *wiphy,
 
 	return 0;
 }
+
+int mtk_cfg80211_vendor_string_cmd(struct wiphy *wiphy,
+	struct wireless_dev *wdev, const void *data, int data_len)
+{
+	P_GLUE_INFO_T prGlueInfo = NULL;
+	struct nlattr *attr;
+	char cmd[1024] = {0};
+
+	if ((data == NULL) || !data_len)
+		return -EINVAL;
+
+	prGlueInfo = (P_GLUE_INFO_T) wiphy_priv(wiphy);
+	attr = (struct nlattr *)data;
+	nla_strlcpy(cmd, attr, sizeof(cmd));
+
+	return mtk_cfg80211_process_str_cmd(prGlueInfo, cmd, data_len);
+}
+
 int mtk_cfg80211_vendor_driver_memory_dump(struct wiphy *wiphy,
 	struct wireless_dev *wdev, const void *data, int data_len)
 {

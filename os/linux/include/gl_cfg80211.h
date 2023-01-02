@@ -356,6 +356,9 @@ int mtk_cfg80211_resume(struct wiphy *wiphy);
 
 INT_32 mtk_cfg80211_process_str_cmd(P_GLUE_INFO_T prGlueInfo, PUINT_8 cmd, INT_32 len);
 
+int32_t mtk_cfg80211_process_str_cmd_reply(
+	IN struct wiphy *wiphy, IN char *data, IN int len);
+
 int mtk_cfg80211_update_ft_ies(struct wiphy *wiphy, struct net_device *dev,
 		struct cfg80211_update_ft_ies_params *ftie);
 
