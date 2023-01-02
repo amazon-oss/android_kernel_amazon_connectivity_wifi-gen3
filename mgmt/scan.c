@@ -1480,6 +1480,13 @@ P_BSS_DESC_T scanAddToBssDesc(IN P_ADAPTER_T prAdapter, IN P_SW_RFB_T prSwRfb)
 			UINT_8 ucSpatial = 0;
 			UINT_8 i = 0;
 
+			if (IE_LEN(pucIE) != (sizeof(IE_HT_CAP_T) - 2)) {
+				DBGLOG(SCN, WARN,
+					"HT_CAP wrong length(%zu)->(%d)\n",
+					(sizeof(IE_HT_CAP_T) - 2),
+					IE_LEN(prHtCap));
+				break;
+			}
 			prBssDesc->fgIsHTPresent = TRUE;
 
 			if (prBssDesc->fgMultiAnttenaAndSTBC)
@@ -1506,10 +1513,20 @@ P_BSS_DESC_T scanAddToBssDesc(IN P_ADAPTER_T prAdapter, IN P_SW_RFB_T prSwRfb)
 		case ELEM_ID_VHT_CAP:
 		{
 			P_IE_VHT_CAP_T prVhtCap = (P_IE_VHT_CAP_T)pucIE;
-			UINT_16 u2TxMcsSet = prVhtCap->rVhtSupportedMcsSet.u2TxMcsMap;
+			UINT_16 u2TxMcsSet;
 			UINT_8 ucSpatial = 0;
 			UINT_8 i = 0;
 
+			/* Error handling */
+			if (IE_LEN(prVhtCap) != (sizeof(IE_VHT_CAP_T) - 2)) {
+				DBGLOG(SCN, WARN,
+					"VhtCap wrong length!(%zu)->(%d)\n",
+					(sizeof(IE_VHT_CAP_T) - 2),
+					IE_LEN(prVhtCap));
+				break;
+			}
+
+			u2TxMcsSet = prVhtCap->rVhtSupportedMcsSet.u2TxMcsMap;
 			prBssDesc->fgIsVHTPresent = TRUE;
 
 			if (prBssDesc->fgMultiAnttenaAndSTBC)
@@ -1541,6 +1558,15 @@ P_BSS_DESC_T scanAddToBssDesc(IN P_ADAPTER_T prAdapter, IN P_SW_RFB_T prSwRfb)
 		case ELEM_ID_BSS_LOAD:
 		{
 			struct IE_BSS_LOAD *prBssLoad = (struct IE_BSS_LOAD *)pucIE;
+
+			if (IE_LEN(prBssLoad) !=
+				(sizeof(struct IE_BSS_LOAD) - 2)) {
+				DBGLOG(SCN, WARN,
+					"HE_CAP IE_LEN err(%zu)->(%d)!\n",
+					(sizeof(struct IE_BSS_LOAD) - 2),
+					IE_LEN(prBssLoad));
+				break;
+			}
 
 			prBssDesc->u2StaCnt = prBssLoad->u2StaCnt;
 			prBssDesc->ucChnlUtilization = prBssLoad->ucChnlUtilizaion;
@@ -1580,8 +1606,10 @@ P_BSS_DESC_T scanAddToBssDesc(IN P_ADAPTER_T prAdapter, IN P_SW_RFB_T prSwRfb)
 			break;
 		}
 		case ELEM_ID_RRM_ENABLED_CAP:
-			/* RRM Capability IE is always in length 5 bytes */
-			kalMemCopy(prBssDesc->aucRrmCap, pucIE + 2, 5);
+			if (IE_LEN(pucIE) == 5) {
+				/* RRM Capability IE is always 5 bytes */
+				kalMemCopy(prBssDesc->aucRrmCap, pucIE + 2, 5);
+			}
 			break;
 			/* no default */
 		}
@@ -1686,7 +1714,8 @@ P_BSS_DESC_T scanAddToBssDesc(IN P_ADAPTER_T prAdapter, IN P_SW_RFB_T prSwRfb)
 		prBssDesc->eSco = CHNL_EXT_SCN;
 	}
 #if CFG_SUPPORT_802_11K
-	if (prCountryIE) {
+	if (prCountryIE && prCountryIE->ucLength >=
+			(sizeof(IE_COUNTRY_T) - 2)) {
 		UINT_8 ucRemainLen = prCountryIE->ucLength - 3;
 		P_COUNTRY_INFO_SUBBAND_TRIPLET_T prSubBand = &prCountryIE->arCountryStr[0];
 		const UINT_8 ucSubBandSize = (UINT_8)sizeof(COUNTRY_INFO_SUBBAND_TRIPLET_T);
