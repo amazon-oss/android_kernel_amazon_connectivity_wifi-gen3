@@ -222,6 +222,9 @@ static INT_32 ResponseToQA(HQA_CMD_FRAME *HqaCmdFrame,
 	    + sizeof((HqaCmdFrame)->Id) + sizeof((HqaCmdFrame)->Length)
 	    + sizeof((HqaCmdFrame)->Sequence) + ntohs((HqaCmdFrame)->Length);
 
+	if (prIwReqData->data.length > sizeof(*HqaCmdFrame))
+		return -EFAULT;
+
 	if (copy_to_user(prIwReqData->data.pointer, (UCHAR *) (HqaCmdFrame), prIwReqData->data.length)) {
 		DBGLOG(RFTEST, ERROR, " QA_AGENT copy_to_user() fail in %s\n", __func__);
 		return (-EFAULT);
@@ -1680,6 +1683,10 @@ static INT_32 HQA_MACBbpRegBulkRead(struct net_device *prNetDev,
 	u2Len = ntohs(u2Len);
 
 	DBGLOG(RFTEST, INFO, " QA_AGENT HQA_MACBbpRegBulkRead Offset = 0x%08x, Len = %hu\n", u4Offset, u2Len);
+
+	if ((2 + (u2Len * 4)) > sizeof(HqaCmdFrame->Data)) {
+		return -EINVAL;
+	}
 
 	for (u4Index = 0; u4Index < u2Len; u4Index++) {
 		rMcrInfo.u4McrOffset = u4Offset + u4Index * 4;
