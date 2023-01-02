@@ -1478,7 +1478,7 @@ int mtk_cfg80211_join_ibss(struct wiphy *wiphy, struct net_device *ndev, struct 
 	PARAM_SSID_T rNewSsid;
 	P_GLUE_INFO_T prGlueInfo = NULL;
 	UINT_32 u4ChnlFreq;	/* Store channel or frequency information */
-	UINT_32 u4BufLen = 0;
+	UINT_32 u4BufLen = 0, u4SsidLen = 0;
 	WLAN_STATUS rStatus;
 
 	prGlueInfo = (P_GLUE_INFO_T) wiphy_priv(wiphy);
@@ -1496,7 +1496,12 @@ int mtk_cfg80211_join_ibss(struct wiphy *wiphy, struct net_device *ndev, struct 
 	}
 
 	/* set SSID */
-	kalMemCopy(rNewSsid.aucSsid, params->ssid, params->ssid_len);
+	if (params->ssid_len > PARAM_MAX_LEN_SSID)
+		u4SsidLen = PARAM_MAX_LEN_SSID;
+	else
+		u4SsidLen = params->ssid_len;
+
+	kalMemCopy(rNewSsid.aucSsid, params->ssid, u4SsidLen);
 	rStatus = kalIoctl(prGlueInfo,
 			   wlanoidSetSsid, (PVOID)&rNewSsid, sizeof(PARAM_SSID_T), FALSE, FALSE, TRUE, &u4BufLen);
 
