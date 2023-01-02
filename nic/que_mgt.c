@@ -3742,9 +3742,11 @@ qmAddRxBaEntry(IN P_ADAPTER_T prAdapter,
 
 	ASSERT(ucStaRecIdx < CFG_NUM_OF_STA_RECORD);
 
-	if (ucStaRecIdx >= CFG_NUM_OF_STA_RECORD) {
+	if (ucStaRecIdx >= CFG_NUM_OF_STA_RECORD || ucTid >= CFG_RX_MAX_BA_TID_NUM) {
 		/* Invalid STA_REC index, discard the event packet */
-		DBGLOG(QM, WARN, "QM: (WARNING) RX ADDBA Event for a invalid ucStaRecIdx = %d\n", ucStaRecIdx);
+		DBGLOG(QM, WARN,
+			"QM: (WARNING) RX ADDBA Event for a invalid ucStaRecIdx = %d, ucTID=%d\n",
+			ucStaRecIdx, ucTid);
 		return FALSE;
 	}
 
