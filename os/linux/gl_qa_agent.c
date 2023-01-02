@@ -1743,6 +1743,11 @@ static INT_32 HQA_RfRegBulkRead(struct net_device *prNetDev,
 	else if (u4WfSel == 1)
 		u4Offset = u4Offset | 0x99910000;
 
+	if ((2 + (u4Length * 4)) > sizeof(HqaCmdFrame->Data)
+	    || (2 + (u4Length * 4)) < u4Length) {  /*avoid integer overflow*/
+		i4Status = -EINVAL;
+		return i4Status;
+	}
 
 	for (u4Index = 0; u4Index < u4Length; u4Index++) {
 		rMcrInfo.u4McrOffset = u4Offset + u4Index * 4;
