@@ -4057,9 +4057,6 @@ wext_indicate_wext_event(IN P_GLUE_INFO_T prGlueInfo,
 	memset(&wrqu, 0, sizeof(wrqu));
 
 	switch (u4Cmd) {
-	case SIOCGIWTXPOW:
-		memcpy(&wrqu.power, pucData, u4dataLen);
-		break;
 	case SIOCGIWSCAN:
 		complete_all(&prGlueInfo->rScanComp);
 		break;

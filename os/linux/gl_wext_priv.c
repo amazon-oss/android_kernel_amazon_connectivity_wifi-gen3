@@ -3744,7 +3744,7 @@ INT_32 priv_driver_cmds(IN struct net_device *prNetDev, IN PCHAR pcCommand, IN I
 				 i4TotalLen, FALSE, FALSE, FALSE, &i4BytesWritten);
 		} else if (!strncasecmp(pcCommand, CMD_FW_EVENT, 9)) {
 			kalIoctl(prGlueInfo, wlanoidFwEventIT, (PVOID)(pcCommand + 9),
-				 i4TotalLen, FALSE, FALSE, FALSE, &i4BytesWritten);
+				 i4TotalLen - 9, FALSE, FALSE, FALSE, &i4BytesWritten);
 		} else if (!strncasecmp(pcCommand, CMD_DUMP_UAPSD, strlen(CMD_DUMP_UAPSD)))
 			kalIoctl(prGlueInfo, wlanoidDumpUapsdSetting, (PVOID)pcCommand,
 				 i4TotalLen, FALSE, FALSE, FALSE, &i4BytesWritten);
