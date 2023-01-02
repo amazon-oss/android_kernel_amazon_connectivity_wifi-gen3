@@ -5895,12 +5895,12 @@ VOID aisCollectNeighborAP(P_ADAPTER_T prAdapter, PUINT_8 pucApBuf,
 	P_AIS_SPECIFIC_BSS_INFO_T prAisSpecBssInfo = &prAdapter->rWifiVar.rAisSpecificBssInfo;
 	struct LINK_MGMT *prAPlist = &prAisSpecBssInfo->rNeighborApList;
 	struct IE_NEIGHBOR_REPORT_T *prIe = (struct IE_NEIGHBOR_REPORT_T *)pucApBuf;
-	UINT_16 u2BufLen;
+	INT_16 c2BufLen;
 
 	if (!prIe || !u2ApBufLen || u2ApBufLen < prIe->ucLength)
 		return;
 	LINK_MERGE_TO_TAIL(&prAPlist->rFreeLink, &prAPlist->rUsingLink);
-	for (u2BufLen = u2ApBufLen; u2BufLen > 0; u2BufLen -= IE_SIZE(prIe),
+	for (c2BufLen = u2ApBufLen; c2BufLen > 0; c2BufLen -= IE_SIZE(prIe),
 		prIe = (struct IE_NEIGHBOR_REPORT_T *)((PUINT_8)prIe + IE_SIZE(prIe))) {
 		/* BIT0-1: AP reachable, BIT2: same security with current setting,
 		** BIT3: same authenticator with current AP
@@ -5934,7 +5934,7 @@ VOID aisCollectNeighborAP(P_ADAPTER_T prAdapter, PUINT_8 pucApBuf,
 		**	}
 		** }
 		*/
-		if (u2BufLen < IE_SIZE(prIe)) {
+		if (c2BufLen < IE_SIZE(prIe)) {
 			DBGLOG(AIS, WARN, "Truncated neighbor report\n");
 			break;
 		}
