@@ -1864,6 +1864,14 @@ static INT_32 HQA_ReadEEPROM(struct net_device *prNetDev, IN union iwreq_data *p
 	memcpy(&Len, HqaCmdFrame->Data + 2 * 1, 2);
 	Len = ntohs(Len);
 
+	/*  HQA_ReadEEPROM read size  only 16 bytes is used */
+	if (Len > EFUSE_BLOCK_SIZE) {
+		DBGLOG(INIT, ERROR,
+			"QA_AGENT HQA_ReadEEPROM Len : %d not supported\n",
+			Len);
+		return WLAN_STATUS_FAILURE;
+	}
+
 #if  (CFG_EEPROM_PAGE_ACCESS == 1)
 	prGlueInfo = *((P_GLUE_INFO_T *) netdev_priv(prNetDev));
 	kalMemSet(&rAccessEfuseInfo, 0, sizeof(PARAM_CUSTOM_ACCESS_EFUSE_T));
@@ -2126,12 +2134,26 @@ static INT_32 HQA_WriteBulkEEPROM(struct net_device *prNetDev,
 #else
 	UINT_16 ucTemp2 = 0;
 	UINT_16 i = 0;
+	UINT_32 u4TotalOffset = 0;
 #endif
 
 	memcpy(&Offset, HqaCmdFrame->Data + 2 * 0, 2);
 	Offset = ntohs(Offset);
+
+	if (Offset > (MAX_EEPROM_BUFFER_SIZE - 1)) {
+		DBGLOG(INIT, ERROR, "%s Offset : %d out of range (0x%x)\n",
+			__func__, Offset, MAX_EEPROM_BUFFER_SIZE);
+		return WLAN_STATUS_FAILURE;
+	}
+
 	memcpy(&Len, HqaCmdFrame->Data + 2 * 1, 2);
 	Len = ntohs(Len);
+	/* for buck access, only 16 bytes is used */
+	if (Len > EFUSE_BLOCK_SIZE) {
+		DBGLOG(INIT, ERROR, "%s Len : %d not supported\n",
+			   __func__, Len);
+		return WLAN_STATUS_FAILURE;
+	}
 #if (CFG_EEPROM_PAGE_ACCESS == 1)
 	memcpy(&testBuffer1, HqaCmdFrame->Data + 2 * 2, Len);
 	testBuffer2 = ntohs(testBuffer1);
@@ -2200,9 +2222,18 @@ static INT_32 HQA_WriteBulkEEPROM(struct net_device *prNetDev,
 		memcpy(uacEEPROMImage + Offset, &ucTemp2, Len);
 	} else {
 		for (i = 0 ; i < 8 ; i++) {
+			/* Fix coverity issue: CID10708595 */
+			u4TotalOffset = Offset + 2 * i;
+			if (u4TotalOffset >
+			    MAX_EEPROM_BUFFER_SIZE - 1) {
+				DBGLOG(INIT, ERROR,
+				"%s u4TotalOffset : %d not supported\n",
+					__func__, u4TotalOffset);
+				return WLAN_STATUS_FAILURE;
+			}
 			memcpy(&ucTemp2, HqaCmdFrame->Data + 2 * 2 + 2*i, 2);
 			ucTemp2 = ntohs(ucTemp2);
-			memcpy(uacEEPROMImage + Offset + 2*i, &ucTemp2, 2);
+			memcpy(uacEEPROMImage + u4TotalOffset, &ucTemp2, 2);
 		}
 
 		if (!g_BufferDownload) {
