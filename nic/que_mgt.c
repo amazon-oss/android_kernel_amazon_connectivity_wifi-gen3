@@ -2951,6 +2951,7 @@ BOOLEAN qmAmsduAttackDetection(IN P_ADAPTER_T prAdapter, IN P_SW_RFB_T prSwRfb)
 	P_WLAN_MAC_HEADER_T prWlanHeader = NULL;
 	UINT_8 ucTid;
 	UINT_8 ucPayloadFormat;
+	PUINT_8 pucPaylod = NULL;
 
 	DEBUGFUNC("qmAmsduAttackDetection");
 
@@ -2969,11 +2970,13 @@ BOOLEAN qmAmsduAttackDetection(IN P_ADAPTER_T prAdapter, IN P_SW_RFB_T prSwRfb)
 				prSwRfb->prRxStatusGroup4);
 		HAL_RX_STATUS_GET_TA(prSwRfb->prRxStatusGroup4, aucTaAddr);
 		pucTaAddr = &aucTaAddr[0];
+		pucPaylod = prSwRfb->pvHeader;
 	} else {
 		prWlanHeader = (P_WLAN_MAC_HEADER_T) prSwRfb->pvHeader;
 		u2SSN = prWlanHeader->u2SeqCtrl >> MASK_SC_SEQ_NUM_OFFSET;
 		u2FrameCtrl = prWlanHeader->u2FrameCtrl;
 		pucTaAddr = prWlanHeader->aucAddr2;
+		pucPaylod = prSwRfb->pvHeader + prSwRfb->u2HeaderLen;
 	}
 
 	/* 802.11 header RA */
@@ -2982,8 +2985,8 @@ BOOLEAN qmAmsduAttackDetection(IN P_ADAPTER_T prAdapter, IN P_SW_RFB_T prSwRfb)
 	pucRaAddr = &prBssInfo->aucOwnMacAddr[0];
 
 	/* DA and SA */
-	pucDaAddr = prSwRfb->pvHeader;
-	pucSaAddr = prSwRfb->pvHeader + MAC_ADDR_LEN;
+	pucDaAddr = pucPaylod;
+	pucSaAddr = pucPaylod + MAC_ADDR_LEN;
 
 	if (RXM_IS_QOS_DATA_FRAME(u2FrameCtrl)) {
 		ucTid = prSwRfb->ucTid;
@@ -3012,23 +3015,40 @@ BOOLEAN qmAmsduAttackDetection(IN P_ADAPTER_T prAdapter, IN P_SW_RFB_T prSwRfb)
 			pucAmsduAddr = pucTaAddr;
 		}
 
-		if (UNEQUAL_MAC_ADDR(pucCmpAddr, pucAmsduAddr)) {
-			/* mark to drop amsdu with same SeqNo */
-			fgDrop = TRUE;
+		/* mark to drop amsdu with same SeqNo */
+		if (HAL_RX_STATUS_IS_HEADER_TRAN(prSwRfb->prRxStatus)) {
+			if (prSwRfb->u2PacketLen <= ETH_HLEN)
+				fgDrop = TRUE;
+		} else {
+			if (prSwRfb->u2PacketLen
+				<= prSwRfb->u2HeaderLen + ETH_HLEN)
+				fgDrop = TRUE;
 		}
+
+		if (fgDrop == TRUE)
+			DBGLOG(QM, TRACE,
+				"QM: AMSDU Attack Unexpected HLen.");
+
+		if (fgDrop == FALSE &&
+			pucCmpAddr != NULL && pucAmsduAddr != NULL) {
+			if (UNEQUAL_MAC_ADDR(pucCmpAddr, pucAmsduAddr))
+				fgDrop = TRUE;
 
 #define __STR_FMT__ \
 	"QM: FromDS:%d ToDS:%d TID:%u SN:%u PF:%u" \
 	" TA:" MACSTR " RA:" MACSTR " DA:" MACSTR " SA:" MACSTR " Drop:%d"
-		DBGLOG(QM, TRACE,
-			__STR_FMT__,
-			RXM_IS_FROM_DS(u2FrameCtrl), RXM_IS_TO_DS(u2FrameCtrl),
-			ucTid, prSwRfb->u2SSN, ucPayloadFormat,
-			MAC2STR(pucTaAddr), MAC2STR(pucRaAddr),
-			MAC2STR(pucDaAddr), MAC2STR(pucSaAddr),
-			fgDrop
-			);
+			DBGLOG(QM, TRACE,
+				__STR_FMT__,
+				RXM_IS_FROM_DS(u2FrameCtrl),
+				RXM_IS_TO_DS(u2FrameCtrl),
+				ucTid, prSwRfb->u2SSN,
+				ucPayloadFormat,
+				MAC2STR(pucTaAddr), MAC2STR(pucRaAddr),
+				MAC2STR(pucDaAddr), MAC2STR(pucSaAddr),
+				fgDrop
+				);
 #undef __STR_FMT__
+		}
 
 		prStaRec->afgIsAmsduInvalid[ucTid] = fgDrop;
 		prStaRec->au2AmsduInvalidSN[ucTid] = u2SSN;
