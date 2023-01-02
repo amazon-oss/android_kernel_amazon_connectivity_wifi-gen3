@@ -813,6 +813,12 @@ do {\
 #define MSEC_TO_JIFFIES(_msec)      msecs_to_jiffies(_msec)
 #define JIFFIES_TO_MSEC(_jiffie)    jiffies_to_msecs(_jiffie)
 
+#if KERNEL_VERSION(5, 4, 0) <= LINUX_VERSION_CODE
+#define kal_access_ok(type, addr, size) access_ok(addr, size)
+#else
+#define kal_access_ok(type, addr, size) access_ok(type, addr, size)
+#endif
+
 #define KAL_HALT_LOCK_TIMEOUT_NORMAL_CASE		3000 /* 3s */
 /*******************************************************************************
 *                  F U N C T I O N   D E C L A R A T I O N S
