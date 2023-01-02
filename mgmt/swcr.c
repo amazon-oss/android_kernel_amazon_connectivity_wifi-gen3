@@ -715,6 +715,12 @@ VOID testPsSetupBss(IN P_ADAPTER_T prAdapter, IN UINT_8 ucBssIndex)
 	DEBUGFUNC("testPsSetupBss()");
 	DBGLOG(SW4, INFO, "index %d\n", ucBssIndex);
 
+	if (!IS_BSS_INDEX_VALID(ucBssIndex)) {
+		DBGLOG(RLM, ERROR,
+			"Invalid bssidx:%d\n", ucBssIndex);
+		return;
+	}
+
 	prBssInfo = GET_BSS_INFO_BY_INDEX(prAdapter, ucBssIndex);
 
 	/* 4 <1.2> Initiate PWR STATE */
