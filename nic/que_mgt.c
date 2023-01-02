@@ -6375,14 +6375,16 @@ VOID qmHandleRxDhcpPackets(P_ADAPTER_T prAdapter, P_SW_RFB_T prSwRfb)
 	PUINT_8 pucData = NULL;
 	PUINT_8 pucEthBody = NULL;
 	PUINT_8 pucUdpBody = NULL;
-	UINT_32 udpLength = 0;
+	UINT_32 ipHLen = 0;
+	UINT_32 udpLen = 0;
 	UINT_32 i = 0;
 	P_BOOTP_PROTOCOL_T prBootp = NULL;
 	UINT_32 u4DhcpMagicCode = 0;
 	UINT_8 dhcpTypeGot = 0;
 	UINT_8 dhcpGatewayGot = 0;
 
-	if (prSwRfb->u2PacketLen <= ETHER_HEADER_LEN)
+	/* check if eth header and ip header is safe to read */
+	if (prSwRfb->u2PacketLen <= ETHER_HEADER_LEN + IP_HEADER_LEN)
 		return;
 
 	pucData = (PUINT_8)prSwRfb->pvHeader;
@@ -6391,18 +6393,30 @@ VOID qmHandleRxDhcpPackets(P_ADAPTER_T prAdapter, P_SW_RFB_T prSwRfb)
 	if (((pucData[ETH_TYPE_LEN_OFFSET] << 8) | pucData[ETH_TYPE_LEN_OFFSET + 1]) != ETH_P_IPV4)
 		return;
 
-	pucEthBody = &pucData[ETH_HLEN];
+	/* check ip version and ip proto */
+	pucEthBody = &pucData[ETHER_HEADER_LEN];
 	if (((pucEthBody[0] & IPVH_VERSION_MASK) >> IPVH_VERSION_OFFSET) != IPVERSION)
 		return;
 	if (pucEthBody[9] != IP_PRO_UDP)
 		return;
 
-	pucUdpBody = &pucEthBody[(pucEthBody[0] & 0x0F) * 4];
+	/* check ip header len and if udp header safe to read */
+	ipHLen = (pucEthBody[0] & 0x0F) * 4;
+	if (unlikely(prSwRfb->u2PacketLen <
+		ETHER_HEADER_LEN + ipHLen + UDP_HDR_LEN))
+		return;
+
+	/* check udp port is dhcp */
+	pucUdpBody = &pucEthBody[ipHLen];
 	if ((pucUdpBody[0] << 8 | pucUdpBody[1]) != UDP_PORT_DHCPS ||
 		(pucUdpBody[2] << 8 | pucUdpBody[3]) != UDP_PORT_DHCPC)
 		return;
 
-	udpLength = pucUdpBody[4] << 8 | pucUdpBody[5];
+	udpLen = pucUdpBody[4] << 8 | pucUdpBody[5];
+	/* check if udp payload safe to read */
+	if (unlikely(prSwRfb->u2PacketLen <
+		ETHER_HEADER_LEN + ipHLen + udpLen))
+		return;
 
 	prBootp = (P_BOOTP_PROTOCOL_T) &pucUdpBody[8];
 
@@ -6415,7 +6429,7 @@ VOID qmHandleRxDhcpPackets(P_ADAPTER_T prAdapter, P_SW_RFB_T prSwRfb)
 	/* 1. 248 is from udp header to the beginning of dhcp option
 	 * 2. not sure the dhcp option always usd 255 as a end mark? if so, while condition should be removed?
 	 */
-	while (i < udpLength - 248) {
+	while (i < udpLen - 248) {
 		/* bcz of the strange P_BOOTP_PROTOCOL_T, the dhcp magic code was count in dhcp options
 		 * so need to [i + 4] to skip it
 		 */
