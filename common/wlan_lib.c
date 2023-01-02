@@ -6519,7 +6519,8 @@ WLAN_STATUS wlanCfgParseArgument(CHAR *cmdLine, INT_32 *argc, CHAR *argv[])
 	INT_32 nargs;
 
 	if (cmdLine == NULL || argc == NULL || argv == NULL) {
-		ASSERT(0);
+		DBGLOG(INIT, ERROR, "parameter is NULL: %p, %p, %p\n",
+		       cmdLine, argc, argv);
 		return WLAN_STATUS_FAILURE;
 	}
 	args = argv;
@@ -6529,7 +6530,7 @@ WLAN_STATUS wlanCfgParseArgument(CHAR *cmdLine, INT_32 *argc, CHAR *argv[])
 	state.maxSize = 0;
 
 	if (kalStrnLen(cmdLine, 512) >= 512) {
-		ASSERT(0);
+		DBGLOG(INIT, ERROR, "cmdLine >= 512\n");
 		return WLAN_STATUS_FAILURE;
 	}
 
@@ -6612,11 +6613,11 @@ WLAN_STATUS wlanCfgParse(IN P_ADAPTER_T prAdapter, PUINT_8 pucConfigBuf, UINT_32
 	INT_32 nargs;
 
 	if (pucConfigBuf == NULL) {
-		ASSERT(0);
+		DBGLOG(INIT, ERROR, "pucConfigBuf is NULL\n");
 		return WLAN_STATUS_FAILURE;
 	}
 	if (kalStrnLen(pucConfigBuf, 4000) >= 4000) {
-		ASSERT(0);
+		DBGLOG(INIT, ERROR, "pucConfigBuf >= 4000\n");
 		return WLAN_STATUS_FAILURE;
 	}
 	if (u4ConfigBufLen == 0)
