@@ -1675,7 +1675,7 @@ priv_get_struct(IN struct net_device *prNetDev,
 
 	P_GLUE_INFO_T prGlueInfo = NULL;
 	UINT_32 u4BufLen = 0;
-	PUINT_32 pu4IntBuf = NULL;
+	/* PUINT_32 pu4IntBuf = NULL; */
 
 	kalMemZero(&aucOidBuf[0], sizeof(aucOidBuf));
 
@@ -1732,7 +1732,7 @@ priv_get_struct(IN struct net_device *prNetDev,
 		return 0;
 
 	case PRIV_CMD_SW_CTRL:
-		pu4IntBuf = (PUINT_32) prIwReqData->data.pointer;
+		/* pu4IntBuf = (PUINT_32) prIwReqData->data.pointer; */
 		prNdisReq = (P_NDIS_TRANSPORT_STRUCT) &aucOidBuf[0];
 
 		if (prIwReqData->data.length > sizeof(prNdisReq->ndisOidContent)) {
@@ -2014,19 +2014,22 @@ priv_get_ndis(IN struct net_device *prNetDev, IN NDIS_TRANSPORT_STRUCT * prNdisR
 /*----------------------------------------------------------------------------*/
 int
 priv_ate_set(IN struct net_device *prNetDev,
-	     IN struct iw_request_info *prIwReqInfo, IN union iwreq_data *prIwReqData, IN char *pcExtra)
+	IN struct iw_request_info *prIwReqInfo,
+	IN union iwreq_data *prIwReqData,
+	IN char *pcExtra)
 {
-	P_GLUE_INFO_T GlueInfo;
 	INT_32 i4Status;
-	UINT_8 *InBuf;
-	/* UINT_8 *addr_str, *value_str; */
-	UINT_32 InBufLen;
+	/* UINT_8 *InBuf;
+	 * UINT_8 *addr_str, *value_str;
+	 * UINT_32 InBufLen;
+	 */
 	UINT_32 u4SubCmd;
 	/* BOOLEAN isWrite = 0;
 	 * UINT_32 u4BufLen = 0;
 	 * P_NDIS_TRANSPORT_STRUCT prNdisReq;
 	 * UINT_32 pu4IntBuf[2];
 	 */
+	UINT_32 u4CopySize = sizeof(aucOidBuf);
 
 	/* sanity check */
 	ASSERT(prNetDev);
@@ -2034,31 +2037,26 @@ priv_ate_set(IN struct net_device *prNetDev,
 	ASSERT(prIwReqData);
 	ASSERT(pcExtra);
 
-	/* init */
-	DBGLOG(REQ, INFO, "priv_set_string (%s)(%d)\n",
-	       (UINT_8 *) prIwReqData->data.pointer, (INT_32) prIwReqData->data.length);
-
 	if (GLUE_CHK_PR3(prNetDev, prIwReqData, pcExtra) == FALSE)
 		return -EINVAL;
 
-	GlueInfo = *((P_GLUE_INFO_T *) netdev_priv(prNetDev));
-
 	u4SubCmd = (UINT_32) prIwReqData->data.flags;
-
-	DBGLOG(REQ, INFO, " priv_ate_set u4SubCmd = %d\n", u4SubCmd);
+	DBGLOG(REQ, INFO, "%s, u4SubCmd=%d\n", __func__, u4SubCmd);
 
 	switch (u4SubCmd) {
 	case PRIV_QACMD_SET:
-		DBGLOG(REQ, INFO, " priv_ate_set PRIV_QACMD_SET\n");
-		InBuf = aucOidBuf;
-		InBufLen = prIwReqData->data.length;
-		i4Status = 0;
-
-		if (copy_from_user(InBuf, prIwReqData->data.pointer, prIwReqData->data.length))
+		u4CopySize = (prIwReqData->data.length < u4CopySize)
+				? prIwReqData->data.length : (u4CopySize - 1);
+		if (copy_from_user(&aucOidBuf[0], prIwReqData->data.pointer,
+			u4CopySize))
 			return -EFAULT;
-		i4Status = AteCmdSetHandle(prNetDev, InBuf, InBufLen);
+		aucOidBuf[u4CopySize] = '\0';
+		DBGLOG(REQ, INFO,
+			"PRIV_QACMD_SET: priv_set_string=(%s)(%u,%d)\n",
+			aucOidBuf, u4CopySize,
+			(INT_32)prIwReqData->data.length);
+		i4Status = AteCmdSetHandle(prNetDev, &aucOidBuf[0], u4CopySize);
 		break;
-
 	default:
 		return -EOPNOTSUPP;
 	}
