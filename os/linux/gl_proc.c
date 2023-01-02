@@ -292,6 +292,8 @@ static ssize_t procPktDelayDbgCfgWrite(struct file *file, const char __user *buf
 	aucProcBuf[u4CopySize] = '\0';
 
 	while (temp) {
+		kalMemSet(aucModule, 0, MODULE_NAME_LENGTH);
+
 		/* pick up a string and teminated after meet : */
 		if (sscanf(temp, "%6s %x %hu %u", aucModule, &u4IpProto, &u2PortNum, &u4DelayThreshold) != 4)  {
 			pr_info("read param fail, aucModule=%s\n", aucModule);
