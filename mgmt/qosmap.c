@@ -92,6 +92,7 @@ int qosHandleQosMapConfigure(IN P_ADAPTER_T prAdapter, IN P_SW_RFB_T prSwRfb)
 {
 	struct _ACTION_QOS_MAP_CONFIGURE_FRAME *prRxFrame = NULL;
 	P_STA_RECORD_T prStaRec;
+	UINT_16 u2IELength = 0;
 
 	prRxFrame = (struct _ACTION_QOS_MAP_CONFIGURE_FRAME *) prSwRfb->pvHeader;
 	if (!prRxFrame)
@@ -103,6 +104,18 @@ int qosHandleQosMapConfigure(IN P_ADAPTER_T prAdapter, IN P_SW_RFB_T prSwRfb)
 
 	DBGLOG(INIT, INFO, "IEEE 802.11: Received Qos Map Configure Frame from " MACSTR "\n",
 		MAC2STR(prStaRec->aucMacAddr));
+
+	u2IELength = (prSwRfb->u2PacketLen - prSwRfb->u2HeaderLen) -
+		(UINT_16)
+		(OFFSET_OF(struct _ACTION_QOS_MAP_CONFIGURE_FRAME, qosMapSet[0])
+			- WLAN_MAC_HEADER_LEN);
+
+	if (u2IELength < ELEM_HDR_LEN ||
+		u2IELength < ELEM_HDR_LEN + IE_LEN(prRxFrame->qosMapSet)) {
+		DBGLOG(INIT, WARN, "QosMapSet IE: insufficient length %d\n",
+			u2IELength);
+		return -1;
+	}
 
 	qosParseQosMapSet(prAdapter, prStaRec, prRxFrame->qosMapSet);
 
