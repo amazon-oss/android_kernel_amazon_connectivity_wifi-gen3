@@ -569,8 +569,8 @@ struct _GLUE_INFO_T {
 	UINT_8 aucDADipv6[16];
 #endif				/* CFG_SUPPORT_PASSPOINT */
 
-	KAL_WAKE_LOCK_T rIntrWakeLock;
-	KAL_WAKE_LOCK_T rTimeoutWakeLock;
+	KAL_WAKE_LOCK_T *rIntrWakeLock;
+	KAL_WAKE_LOCK_T *rTimeoutWakeLock;
 
 #if CFG_MET_PACKET_TRACE_SUPPORT
 	BOOLEAN fgMetProfilingEn;
@@ -951,6 +951,10 @@ P_GLUE_INFO_T wlanGetGlueInfo(VOID);
 UINT_16 wlanSelectQueue(struct net_device *dev,
 		    struct sk_buff *skb,
 		    struct net_device *sb_dev);
+#elif KERNEL_VERSION(4, 19, 0) <= LINUX_VERSION_CODE
+UINT_16 wlanSelectQueue(struct net_device *dev,
+		    struct sk_buff *skb,
+		    struct net_device *sb_dev, select_queue_fallback_t fallback);
 #else
 UINT_16 wlanSelectQueue(struct net_device *dev,
 		    struct sk_buff *skb,

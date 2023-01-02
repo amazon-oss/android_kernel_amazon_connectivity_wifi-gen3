@@ -1244,8 +1244,8 @@ VOID wlanIST(IN P_ADAPTER_T prAdapter)
 
 	nicProcessIST(prAdapter);
 
-	if (KAL_WAKE_LOCK_ACTIVE(prAdapter, &prAdapter->prGlueInfo->rIntrWakeLock))
-		KAL_WAKE_UNLOCK(prAdapter, &prAdapter->prGlueInfo->rIntrWakeLock);
+	if (KAL_WAKE_LOCK_ACTIVE(prAdapter, prAdapter->prGlueInfo->rIntrWakeLock))
+		KAL_WAKE_UNLOCK(prAdapter, prAdapter->prGlueInfo->rIntrWakeLock);
 
 #if !defined(MT6631)
 	nicEnableInterrupt(prAdapter);

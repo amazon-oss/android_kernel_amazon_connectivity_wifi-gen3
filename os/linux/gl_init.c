@@ -815,6 +815,10 @@ unsigned int _cfg80211_classify8021d(struct sk_buff *skb)
 UINT_16 wlanSelectQueue(struct net_device *dev,
 		    struct sk_buff *skb,
 		    struct net_device *sb_dev)
+#elif KERNEL_VERSION(4, 19, 0) <= LINUX_VERSION_CODE
+UINT_16 wlanSelectQueue(struct net_device *dev,
+		    struct sk_buff *skb,
+		    struct net_device *sb_dev, select_queue_fallback_t fallback)
 #else
 UINT_16 wlanSelectQueue(struct net_device *dev,
 		    struct sk_buff *skb,
@@ -1967,19 +1971,19 @@ static void destroyWirelessDevice(void)
 
 VOID wlanWakeLockInit(P_GLUE_INFO_T prGlueInfo)
 {
-	KAL_WAKE_LOCK_INIT(NULL, &prGlueInfo->rIntrWakeLock, "WLAN interrupt");
-	KAL_WAKE_LOCK_INIT(NULL, &prGlueInfo->rTimeoutWakeLock, "WLAN timeout");
+	KAL_WAKE_LOCK_INIT(NULL, prGlueInfo->rIntrWakeLock, "WLAN interrupt");
+	KAL_WAKE_LOCK_INIT(NULL, prGlueInfo->rTimeoutWakeLock, "WLAN timeout");
 }
 
 VOID wlanWakeLockUninit(P_GLUE_INFO_T prGlueInfo)
 {
-	if (KAL_WAKE_LOCK_ACTIVE(NULL, &prGlueInfo->rIntrWakeLock))
-		KAL_WAKE_UNLOCK(NULL, &prGlueInfo->rIntrWakeLock);
-	KAL_WAKE_LOCK_DESTROY(NULL, &prGlueInfo->rIntrWakeLock);
+	if (KAL_WAKE_LOCK_ACTIVE(NULL, prGlueInfo->rIntrWakeLock))
+		KAL_WAKE_UNLOCK(NULL, prGlueInfo->rIntrWakeLock);
+	KAL_WAKE_LOCK_DESTROY(NULL, prGlueInfo->rIntrWakeLock);
 
-	if (KAL_WAKE_LOCK_ACTIVE(NULL, &prGlueInfo->rTimeoutWakeLock))
-		KAL_WAKE_UNLOCK(NULL, &prGlueInfo->rTimeoutWakeLock);
-	KAL_WAKE_LOCK_DESTROY(NULL, &prGlueInfo->rTimeoutWakeLock);
+	if (KAL_WAKE_LOCK_ACTIVE(NULL, prGlueInfo->rTimeoutWakeLock))
+		KAL_WAKE_UNLOCK(NULL, prGlueInfo->rTimeoutWakeLock);
+	KAL_WAKE_LOCK_DESTROY(NULL, prGlueInfo->rTimeoutWakeLock);
 }
 
 /*----------------------------------------------------------------------------*/

@@ -796,7 +796,7 @@ typedef struct _WIFI_VAR_T {
 typedef struct {
 	LINK_T rLinkHead;
 	OS_SYSTIME rNextExpiredSysTime;
-	KAL_WAKE_LOCK_T rWakeLock;
+	KAL_WAKE_LOCK_T *rWakeLock;
 	BOOLEAN fgWakeLocked;
 	PUINT_8 pucFileAndLineFor1stNode;
 } ROOT_TIMER, *P_ROOT_TIMER;

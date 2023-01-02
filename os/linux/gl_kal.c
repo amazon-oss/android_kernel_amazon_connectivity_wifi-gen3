@@ -1038,7 +1038,7 @@ WLAN_STATUS kalRxIndicatePkts(IN P_GLUE_INFO_T prGlueInfo, IN PVOID apvPkts[], I
 	if (netif_carrier_ok(prNetDev))
 		kalPerMonStart(prGlueInfo);
 
-	KAL_WAKE_LOCK_TIMEOUT(prGlueInfo->prAdapter, &prGlueInfo->rTimeoutWakeLock,
+	KAL_WAKE_LOCK_TIMEOUT(prGlueInfo->prAdapter, prGlueInfo->rTimeoutWakeLock,
 			      MSEC_TO_JIFFIES(WAKE_LOCK_RX_TIMEOUT));
 
 	return WLAN_STATUS_SUCCESS;
@@ -2489,7 +2489,7 @@ kalIoctl(IN P_GLUE_INFO_T prGlueInfo,
 	set_bit(GLUE_FLAG_OID_BIT, &prGlueInfo->ulFlag);
 
 	/* <7.1> Hold wakelock to ensure OS won't be suspended */
-	KAL_WAKE_LOCK_TIMEOUT(prGlueInfo->prAdapter, &prGlueInfo->rTimeoutWakeLock,
+	KAL_WAKE_LOCK_TIMEOUT(prGlueInfo->prAdapter, prGlueInfo->rTimeoutWakeLock,
 			      MSEC_TO_JIFFIES(WAKE_LOCK_THREAD_WAKEUP_TIMEOUT));
 
 	/* <8> Wake up tx thread to handle kick start the I/O request */
@@ -2955,12 +2955,6 @@ int hif_thread(void *data)
 		return FALSE;
 	}
 
-	prHifThreadWakeLock = kalMemAlloc(sizeof(KAL_WAKE_LOCK_T), VIR_MEM_TYPE);
-	if (!prHifThreadWakeLock) {
-		DBGLOG(INIT, ERROR, "%s MemAlloc Fail\n", KAL_GET_CURRENT_THREAD_NAME());
-		return FALSE;
-	}
-
 	KAL_WAKE_LOCK_INIT(prGlueInfo->prAdapter, prHifThreadWakeLock, "WLAN hif_thread");
 	KAL_WAKE_LOCK(prGlueInfo->prAdapter, prHifThreadWakeLock);
 
@@ -3062,7 +3056,6 @@ int hif_thread(void *data)
 	if (KAL_WAKE_LOCK_ACTIVE(prGlueInfo->prAdapter, prHifThreadWakeLock))
 		KAL_WAKE_UNLOCK(prGlueInfo->prAdapter, prHifThreadWakeLock);
 	KAL_WAKE_LOCK_DESTROY(prGlueInfo->prAdapter, prHifThreadWakeLock);
-	kalMemFree(prHifThreadWakeLock, VIR_MEM_TYPE, sizeof(KAL_WAKE_LOCK_T));
 
 	DBGLOG(INIT, TRACE, "%s:%u stopped!\n", KAL_GET_CURRENT_THREAD_NAME(), KAL_GET_CURRENT_THREAD_ID());
 
@@ -3083,11 +3076,6 @@ int rx_thread(void *data)
 
 	/* for spin lock acquire and release */
 	KAL_SPIN_LOCK_DECLARATION();
-	prRxThreadWakeLock = kalMemAlloc(sizeof(KAL_WAKE_LOCK_T), VIR_MEM_TYPE);
-	if (!prRxThreadWakeLock) {
-		DBGLOG(INIT, ERROR, "%s MemAlloc Fail\n", KAL_GET_CURRENT_THREAD_NAME());
-		return FALSE;
-	}
 	KAL_WAKE_LOCK_INIT(prGlueInfo->prAdapter, prRxThreadWakeLock, "WLAN rx_thread");
 	KAL_WAKE_LOCK(prGlueInfo->prAdapter, prRxThreadWakeLock);
 
@@ -3138,7 +3126,7 @@ int rx_thread(void *data)
 								    (PVOID) GLUE_GET_PKT_DESCRIPTOR(prQueueEntry));
 					}
 
-					KAL_WAKE_LOCK_TIMEOUT(prGlueInfo->prAdapter, &prGlueInfo->rTimeoutWakeLock,
+					KAL_WAKE_LOCK_TIMEOUT(prGlueInfo->prAdapter, prGlueInfo->rTimeoutWakeLock,
 							      MSEC_TO_JIFFIES(WAKE_LOCK_RX_TIMEOUT));
 				}
 			}
@@ -3150,7 +3138,6 @@ int rx_thread(void *data)
 	if (KAL_WAKE_LOCK_ACTIVE(prGlueInfo->prAdapter, prRxThreadWakeLock))
 		KAL_WAKE_UNLOCK(prGlueInfo->prAdapter, prRxThreadWakeLock);
 	KAL_WAKE_LOCK_DESTROY(prGlueInfo->prAdapter, prRxThreadWakeLock);
-	kalMemFree(prRxThreadWakeLock, VIR_MEM_TYPE, sizeof(KAL_WAKE_LOCK_T));
 	DBGLOG(INIT, TRACE, "%s:%u stopped!\n", KAL_GET_CURRENT_THREAD_NAME(), KAL_GET_CURRENT_THREAD_ID());
 
 	return 0;
@@ -3179,11 +3166,6 @@ int tx_thread(void *data)
 	BOOLEAN fgNeedHwAccess = FALSE;
 	KAL_WAKE_LOCK_T *prTxThreadWakeLock;
 
-	prTxThreadWakeLock = kalMemAlloc(sizeof(KAL_WAKE_LOCK_T), VIR_MEM_TYPE);
-	if (!prTxThreadWakeLock) {
-		DBGLOG(INIT, ERROR, "%s MemAlloc Fail\n", KAL_GET_CURRENT_THREAD_NAME());
-		return FALSE;
-	}
 #if CFG_SUPPORT_MULTITHREAD
 	prGlueInfo->u4TxThreadPid = KAL_GET_CURRENT_THREAD_ID();
 #endif
@@ -3416,7 +3398,6 @@ int tx_thread(void *data)
 	if (KAL_WAKE_LOCK_ACTIVE(prGlueInfo->prAdapter, prTxThreadWakeLock))
 		KAL_WAKE_UNLOCK(prGlueInfo->prAdapter, prTxThreadWakeLock);
 	KAL_WAKE_LOCK_DESTROY(prGlueInfo->prAdapter, prTxThreadWakeLock);
-	kalMemFree(prTxThreadWakeLock, VIR_MEM_TYPE, sizeof(KAL_WAKE_LOCK_T));
 	DBGLOG(INIT, TRACE, "%s:%u stopped!\n", KAL_GET_CURRENT_THREAD_NAME(), KAL_GET_CURRENT_THREAD_ID());
 
 	return 0;
@@ -3926,7 +3907,7 @@ VOID kalSetTxEvent2Hif(P_GLUE_INFO_T pr)
 	if (!pr->hif_thread)
 		return;
 
-	KAL_WAKE_LOCK_TIMEOUT(pr->prAdapter, &pr->rTimeoutWakeLock, MSEC_TO_JIFFIES(WAKE_LOCK_THREAD_WAKEUP_TIMEOUT));
+	KAL_WAKE_LOCK_TIMEOUT(pr->prAdapter, pr->rTimeoutWakeLock, MSEC_TO_JIFFIES(WAKE_LOCK_THREAD_WAKEUP_TIMEOUT));
 
 	set_bit(GLUE_FLAG_HIF_TX_BIT, &pr->ulFlag);
 	wake_up_interruptible(&pr->waitq_hif);
@@ -3937,7 +3918,7 @@ VOID kalSetFwOwnEvent2Hif(P_GLUE_INFO_T pr)
 	if (!pr->hif_thread)
 		return;
 
-	KAL_WAKE_LOCK_TIMEOUT(pr->prAdapter, &pr->rTimeoutWakeLock, MSEC_TO_JIFFIES(WAKE_LOCK_THREAD_WAKEUP_TIMEOUT));
+	KAL_WAKE_LOCK_TIMEOUT(pr->prAdapter, pr->rTimeoutWakeLock, MSEC_TO_JIFFIES(WAKE_LOCK_THREAD_WAKEUP_TIMEOUT));
 
 	set_bit(GLUE_FLAG_HIF_FW_OWN_BIT, &pr->ulFlag);
 	wake_up_interruptible(&pr->waitq_hif);
@@ -3948,7 +3929,7 @@ VOID kalSetTxEvent2Rx(P_GLUE_INFO_T pr)
 	if (!pr->rx_thread)
 		return;
 
-	KAL_WAKE_LOCK_TIMEOUT(pr->prAdapter, &pr->rTimeoutWakeLock, MSEC_TO_JIFFIES(WAKE_LOCK_THREAD_WAKEUP_TIMEOUT));
+	KAL_WAKE_LOCK_TIMEOUT(pr->prAdapter, pr->rTimeoutWakeLock, MSEC_TO_JIFFIES(WAKE_LOCK_THREAD_WAKEUP_TIMEOUT));
 
 	set_bit(GLUE_FLAG_RX_TO_OS_BIT, &pr->ulFlag);
 	wake_up_interruptible(&pr->waitq_rx);
@@ -3959,7 +3940,7 @@ VOID kalSetTxCmdEvent2Hif(P_GLUE_INFO_T pr)
 	if (!pr->hif_thread)
 		return;
 
-	KAL_WAKE_LOCK_TIMEOUT(pr->prAdapter, &pr->rTimeoutWakeLock, MSEC_TO_JIFFIES(WAKE_LOCK_THREAD_WAKEUP_TIMEOUT));
+	KAL_WAKE_LOCK_TIMEOUT(pr->prAdapter, pr->rTimeoutWakeLock, MSEC_TO_JIFFIES(WAKE_LOCK_THREAD_WAKEUP_TIMEOUT));
 
 	set_bit(GLUE_FLAG_HIF_TX_CMD_BIT, &pr->ulFlag);
 	wake_up_interruptible(&pr->waitq_hif);
