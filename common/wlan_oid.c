@@ -2312,6 +2312,9 @@ wlanoidSetAddKey(IN P_ADAPTER_T prAdapter, IN PVOID pvSetBuffer, IN UINT_32 u4Se
 			DBGLOG(OID, INFO, "[wlan] Not set the WPA key while disconnect\n");
 			return WLAN_STATUS_SUCCESS;
 		}
+		/* clear fragment cache when rekey */
+		if ((prNewKey->u4KeyIndex & IS_UNICAST_KEY) == IS_UNICAST_KEY)
+			nicRxClearFrag(prAdapter, prStaRec);
 	}
 
 	prWlanTable = prAdapter->rWifiVar.arWtbl;

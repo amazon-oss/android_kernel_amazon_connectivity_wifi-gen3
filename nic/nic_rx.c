@@ -479,6 +479,34 @@ VOID nicRxFillChksumStatus(IN P_ADAPTER_T prAdapter, IN OUT P_SW_RFB_T prSwRfb, 
 
 /*----------------------------------------------------------------------------*/
 /*!
+ * \brief nicRxClearFrag() is used to clean all fragments in the fragment cache.
+ *
+ * \param[in] prAdapter       pointer to the Adapter handler
+ * \param[in] prStaRec        The fragment cache is stored under station record.
+ *
+ * @return (none)
+ *
+ */
+/*----------------------------------------------------------------------------*/
+VOID nicRxClearFrag(IN P_ADAPTER_T prAdapter, IN P_STA_RECORD_T prStaRec)
+{
+	int j;
+	P_FRAG_INFO_T prFragInfo;
+
+	for (j = 0; j < MAX_NUM_CONCURRENT_FRAGMENTED_MSDUS; j++) {
+		prFragInfo = &prStaRec->rFragInfo[j];
+
+		if (prFragInfo->pr1stFrag) {
+			nicRxReturnRFB(prAdapter, prFragInfo->pr1stFrag);
+			prFragInfo->pr1stFrag = (P_SW_RFB_T)NULL;
+		}
+	}
+
+	DBGLOG(RX, INFO, "%s\n", __func__);
+}
+
+/*----------------------------------------------------------------------------*/
+/*!
 * \brief Defragment the incoming packets.
 *
 * \param[in] prSWRfb        The RFB which is being processed.
@@ -492,17 +520,19 @@ P_SW_RFB_T nicRxDefragMPDU(IN P_ADAPTER_T prAdapter, IN P_SW_RFB_T prSWRfb, OUT 
 {
 
 	P_SW_RFB_T prOutputSwRfb = (P_SW_RFB_T) NULL;
-#if 1
 	P_FRAG_INFO_T prFragInfo;
 	UINT_32 i = 0, j;
 	UINT_16 u2SeqCtrl, u2FrameCtrl;
-	UINT_8 ucFragNum;
+	UINT_16 u2SeqNo;
+	UINT_8 ucFragNo;
 	BOOLEAN fgFirst = FALSE;
 	BOOLEAN fgLast = FALSE;
 	OS_SYSTIME rCurrentTime;
 	P_WLAN_MAC_HEADER_T prWlanHeader = NULL;
 	P_HW_MAC_RX_DESC_T prRxStatus = NULL;
 	P_HW_MAC_RX_STS_GROUP_4_T prRxStatusGroup4 = NULL;
+	UINT_8 ucSecMode = CIPHER_SUITE_NONE;
+	UINT_64 u8PN = 0;
 
 	DEBUGFUNC("nicRx: rxmDefragMPDU\n");
 
@@ -521,12 +551,13 @@ P_SW_RFB_T nicRxDefragMPDU(IN P_ADAPTER_T prAdapter, IN P_SW_RFB_T prSWRfb, OUT 
 		u2FrameCtrl = HAL_RX_STATUS_GET_FRAME_CTL_FIELD(prRxStatusGroup4);
 	}
 	u2SeqCtrl = prSWRfb->u2SequenceControl;
-	ucFragNum = (UINT_8) (u2SeqCtrl & MASK_SC_FRAG_NUM);
+	u2SeqNo = u2SeqCtrl >> MASK_SC_SEQ_NUM_OFFSET;
+	ucFragNo = (UINT_8) (u2SeqCtrl & MASK_SC_FRAG_NUM);
 	prSWRfb->u2FrameCtrl = u2FrameCtrl;
 
 	if (!(u2FrameCtrl & MASK_FC_MORE_FRAG)) {
 		/* The last fragment frame */
-		if (ucFragNum) {
+		if (ucFragNo) {
 			DBGLOG(RX, LOUD,
 			       "FC %04hx M %d SQ %04hx\n",
 			       u2FrameCtrl, !!(u2FrameCtrl & MASK_FC_MORE_FRAG), u2SeqCtrl);
@@ -538,7 +569,7 @@ P_SW_RFB_T nicRxDefragMPDU(IN P_ADAPTER_T prAdapter, IN P_SW_RFB_T prSWRfb, OUT 
 	}
 	/* The fragment frame except the last one */
 	else {
-		if (ucFragNum == 0) {
+		if (ucFragNo == 0) {
 			DBGLOG(RX, LOUD,
 			       "FC %04hx M %d SQ %04hx\n",
 			       u2FrameCtrl, !!(u2FrameCtrl & MASK_FC_MORE_FRAG), u2SeqCtrl);
@@ -551,6 +582,21 @@ P_SW_RFB_T nicRxDefragMPDU(IN P_ADAPTER_T prAdapter, IN P_SW_RFB_T prSWRfb, OUT 
 	}
 
 	GET_CURRENT_SYSTIME(&rCurrentTime);
+
+	/* check cipher suite to set if we need to get PN */
+	if ((prSWRfb->ucGroupVLD & BIT(RX_GROUP_VLD_1))
+		&& (HAL_RX_STATUS_GET_SEC_MODE(prRxStatus) == CIPHER_SUITE_TKIP
+		|| HAL_RX_STATUS_GET_SEC_MODE(prRxStatus) == CIPHER_SUITE_TKIP_WO_MIC
+		|| HAL_RX_STATUS_GET_SEC_MODE(prRxStatus) == CIPHER_SUITE_CCMP
+		|| HAL_RX_STATUS_GET_SEC_MODE(prRxStatus) == CIPHER_SUITE_GCMP)) {
+		ucSecMode = HAL_RX_STATUS_GET_SEC_MODE(prRxStatus);
+		if (!qmRxPNtoU64(prSWRfb->prRxStatusGroup1->aucPN,
+			CCMPTSCPNNUM, &u8PN)) {
+			DBGLOG(QM, ERROR, "PN2U64 failed\n");
+			/* should not enter here, just fallback */
+			ucSecMode = CIPHER_SUITE_NONE;
+		}
+	}
 
 	for (j = 0; j < MAX_NUM_CONCURRENT_FRAGMENTED_MSDUS; j++) {
 		prFragInfo = &prSWRfb->prStaRec->rFragInfo[j];
@@ -587,12 +633,14 @@ P_SW_RFB_T nicRxDefragMPDU(IN P_ADAPTER_T prAdapter, IN P_SW_RFB_T prSWRfb, OUT 
 
 			if (RXM_IS_QOS_DATA_FRAME(u2FrameCtrl)) {
 				if (RXM_IS_QOS_DATA_FRAME(prFragInfo->pr1stFrag->u2FrameCtrl)) {
-					if (u2SeqCtrl == prFragInfo->u2NextFragSeqCtrl)
+					if (u2SeqNo == prFragInfo->u2SeqNo
+					    && ucSecMode == prFragInfo->ucSecMode)
 						break;
 				}
 			} else {
 				if (!RXM_IS_QOS_DATA_FRAME(prFragInfo->pr1stFrag->u2FrameCtrl)) {
-					if (u2SeqCtrl == prFragInfo->u2NextFragSeqCtrl)
+					if (u2SeqNo == prFragInfo->u2SeqNo
+					    && ucSecMode == prFragInfo->ucSecMode)
 						break;
 				}
 			}
@@ -612,6 +660,36 @@ P_SW_RFB_T nicRxDefragMPDU(IN P_ADAPTER_T prAdapter, IN P_SW_RFB_T prSWRfb, OUT 
 		return (P_SW_RFB_T) NULL;
 	}
 
+	if (prFragInfo->pr1stFrag != (P_SW_RFB_T) NULL) {
+		/* check if the FragNo is cont. */
+		if (ucFragNo != prFragInfo->ucNextFragNo
+			|| ((ucSecMode != CIPHER_SUITE_NONE)
+				&& (u8PN != prFragInfo->u8NextPN))
+			) {
+			DBGLOG(RX, INFO, "non-cont FragNo or PN, drop it.");
+
+			DBGLOG(RX, INFO,
+				"SN:%04x NxFragN:%02x FragN:%02x\n",
+				prFragInfo->u2SeqNo,
+				prFragInfo->ucNextFragNo,
+				ucFragNo);
+
+			if (ucSecMode != CIPHER_SUITE_NONE)
+				DBGLOG(RX, INFO,
+					"SN:%04x NxPN:%016llx PN:%016llx\n",
+					prFragInfo->u2SeqNo,
+					prFragInfo->u8NextPN,
+					u8PN);
+
+			/* discard fragments if FragNo is non-cont. */
+			nicRxReturnRFB(prAdapter, prFragInfo->pr1stFrag);
+			prFragInfo->pr1stFrag = (P_SW_RFB_T) NULL;
+
+			nicRxReturnRFB(prAdapter, prSWRfb);
+			return (P_SW_RFB_T) NULL;
+		}
+	}
+
 	/* retrieve Rx payload */
 	prSWRfb->u2HeaderLen = HAL_RX_STATUS_GET_HEADER_LEN(prRxStatus);
 	prSWRfb->pucPayload = (PUINT_8) (((ULONG) prSWRfb->pvHeader) + prSWRfb->u2HeaderLen);
@@ -629,9 +707,19 @@ P_SW_RFB_T nicRxDefragMPDU(IN P_ADAPTER_T prAdapter, IN P_SW_RFB_T prSWRfb, OUT 
 		prFragInfo->pucNextFragStart =
 		    (PUINT_8) prSWRfb->pucRecvBuff + HAL_RX_STATUS_GET_RX_BYTE_CNT(prRxStatus);
 
-		prFragInfo->u2NextFragSeqCtrl = u2SeqCtrl + 1;
-		DBGLOG(RX, LOUD, "First: nextFragmentSeqCtrl = %04x, u2SeqCtrl = %04x\n",
-		       prFragInfo->u2NextFragSeqCtrl, u2SeqCtrl);
+		prFragInfo->u2SeqNo = u2SeqNo;
+		prFragInfo->ucNextFragNo = ucFragNo + 1; /* should be 1 */
+
+		prFragInfo->ucSecMode = ucSecMode;
+		if (prFragInfo->ucSecMode != CIPHER_SUITE_NONE)
+			prFragInfo->u8NextPN = u8PN + 1;
+		else
+			prFragInfo->u8NextPN = 0;
+
+		DBGLOG(RX, LOUD,
+			"First: SeqCtrl:%04x, SN:%04x, NxFragN = %02x\n",
+			u2SeqCtrl, prFragInfo->u2SeqNo,
+			prFragInfo->ucNextFragNo);
 
 		/* prSWRfb->fgFragmented = TRUE; */
 		/* whsu: todo for checksum */
@@ -646,6 +734,8 @@ P_SW_RFB_T nicRxDefragMPDU(IN P_ADAPTER_T prAdapter, IN P_SW_RFB_T prSWRfb, OUT 
 			prFragInfo->pr1stFrag = (P_SW_RFB_T) NULL;
 
 			nicRxReturnRFB(prAdapter, prSWRfb);
+			DBGLOG(RX, LOUD,
+				"Defrag: dropped due length > CFG_RX_MAX_PKT_SIZE\n");
 		} else {
 			kalMemCopy(prFragInfo->pucNextFragStart, prSWRfb->pucPayload, prSWRfb->u2PayloadLength);
 			/* [6630] update rx byte count and packet length */
@@ -663,7 +753,12 @@ P_SW_RFB_T nicRxDefragMPDU(IN P_ADAPTER_T prAdapter, IN P_SW_RFB_T prSWRfb, OUT 
 
 				prFragInfo->pucNextFragStart += prSWRfb->u2PayloadLength;
 
-				prFragInfo->u2NextFragSeqCtrl++;
+				prFragInfo->ucNextFragNo++;
+
+				if (prFragInfo->ucSecMode
+					!= CIPHER_SUITE_NONE)
+					prFragInfo->u8NextPN++;
+
 			}
 
 			nicRxReturnRFB(prAdapter, prSWRfb);
@@ -673,7 +768,7 @@ P_SW_RFB_T nicRxDefragMPDU(IN P_ADAPTER_T prAdapter, IN P_SW_RFB_T prSWRfb, OUT 
 	/* DBGLOG_MEM8(RXM, INFO, */
 	/* prFragInfo->pr1stFrag->pucPayload, */
 	/* prFragInfo->pr1stFrag->u2PayloadLength); */
-#endif
+
 	return prOutputSwRfb;
 }				/* end of rxmDefragMPDU() */
 
@@ -1384,6 +1479,7 @@ VOID nicRxProcessDataPacket(IN P_ADAPTER_T prAdapter, IN OUT P_SW_RFB_T prSwRfb)
 	prSwRfb->fgDataFrame = TRUE;
 	prSwRfb->fgFragFrame = FALSE;
 	prSwRfb->fgReorderBuffer = FALSE;
+	prSwRfb->fgIsFirstSubAMSDULLCMS = FALSE;
 
 	/* BA session */
 	if ((prRxStatus->u2StatusFlag & RXS_DW2_AMPDU_nERR_BITMAP) == RXS_DW2_AMPDU_nERR_VALUE)
@@ -1410,7 +1506,20 @@ VOID nicRxProcessDataPacket(IN P_ADAPTER_T prAdapter, IN OUT P_SW_RFB_T prSwRfb)
 		} else if (HAL_RX_STATUS_IS_LLC_MIS(prRxStatus)) {
 			DBGLOG(RSN, ERROR, "LLC_MIS_ERR\n");
 			fgDrop = TRUE;	/* Drop after send de-auth  */
+
+			/*
+			* let qmAmsduAttackDetection check this subframe
+			* before drop it
+			*/
+			if (HAL_RX_STATUS_GET_PAYLOAD_FORMAT(prRxStatus)
+				== RX_PAYLOAD_FORMAT_FIRST_SUB_AMSDU) {
+				DBGLOG(RSN, ERROR, "change fgDrop to FALSE\n");
+				fgDrop = FALSE;
+				prSwRfb->fgIsFirstSubAMSDULLCMS = TRUE;
+			}
 		}
+
+		DBGLOG(RSN, TRACE, "Sanity check to drop:%d\n", fgDrop);
 	}
 
 	/* Drop plain text during security connection */
@@ -1442,6 +1551,17 @@ VOID nicRxProcessDataPacket(IN P_ADAPTER_T prAdapter, IN OUT P_SW_RFB_T prSwRfb)
 			}
 		}
 	}
+
+	/* Drop fragmented broadcast and multicast frame */
+	if ((HAL_RX_STATUS_IS_BC(prRxStatus) | HAL_RX_STATUS_IS_MC(prRxStatus))
+		&& (prSwRfb->fgFragFrame == TRUE)) {
+		fgDrop = TRUE;
+		DBGLOG(RSN, INFO,
+			"Drop fragmented broadcast and multicast\n");
+	}
+
+	if (HAL_RX_STATUS_IS_DE_AMSDU_FAIL(prRxStatus))
+		DBGLOG(RSN, INFO, "De-amsdu fail, drop:%d\n", fgDrop);
 
 #if CFG_TCP_IP_CHKSUM_OFFLOAD || CFG_TCP_IP_CHKSUM_OFFLOAD_NDIS_60
 	if (fgDrop == FALSE) {

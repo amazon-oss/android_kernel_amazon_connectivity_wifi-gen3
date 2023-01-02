@@ -160,7 +160,10 @@ typedef struct _SEC_INFO_T {
 
 /* Fragment information structure */
 typedef struct _FRAG_INFO_T {
-	UINT_16 u2NextFragSeqCtrl;
+	UINT_16 u2SeqNo;
+	UINT_8 ucNextFragNo;
+	UINT_8 ucSecMode;
+	UINT_64 u8NextPN;
 	PUINT_8 pucNextFragStart;
 	P_SW_RFB_T pr1stFrag;
 	OS_SYSTIME rReceiveLifetimeLimit;	/* The receive time of 1st fragment */
@@ -359,6 +362,9 @@ struct _STA_RECORD_T {
 							 */
 
 	BOOLEAN afgIsIgnoreAmsduDuplicate[TID_NUM + 1];
+
+	UINT_16 au2AmsduInvalidSN[TID_NUM + 1];
+	BOOLEAN afgIsAmsduInvalid[TID_NUM + 1];
 
 #if 0
 	/* RXM */

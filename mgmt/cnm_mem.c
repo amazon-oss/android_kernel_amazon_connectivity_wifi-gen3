@@ -531,6 +531,8 @@ P_STA_RECORD_T cnmStaRecAlloc(P_ADAPTER_T prAdapter, ENUM_STA_TYPE_T eStaType, U
 			for (k = 0; k < TID_NUM + 1; k++) {
 				prStaRec->au2CachedSeqCtrl[k] = 0xFFFF;
 				prStaRec->afgIsIgnoreAmsduDuplicate[k] = FALSE;
+				prStaRec->au2AmsduInvalidSN[k] = 0xFFFF;
+				prStaRec->afgIsAmsduInvalid[k] = FALSE;
 			}
 
 			/* Initialize SW TX queues in STA_REC */
