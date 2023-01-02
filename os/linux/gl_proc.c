@@ -440,6 +440,8 @@ static ssize_t procMCRRead(struct file *filp, char __user *buf, size_t count, lo
 	SNPRINTF(temp, u4Count, ("MCR (0x%08xh): 0x%08x\n", rMcrInfo.u4McrOffset, rMcrInfo.u4McrData));
 
 	u4Count = kalStrLen(aucProcBuf);
+	if (u4Count > count)
+		u4Count = count;
 	if (copy_to_user(buf, aucProcBuf, u4Count)) {
 		pr_err("copy to user failed\n");
 		return -EFAULT;
@@ -628,6 +630,8 @@ static ssize_t procCountryRead(struct file *filp, char __user *buf, size_t count
 		kalStrCpy(aucProcBuf, "Current Country Code: NULL\n");
 
 	u4CopySize = kalStrLen(aucProcBuf);
+	if (u4CopySize > count)
+		u4CopySize = count;
 	if (copy_to_user(buf, aucProcBuf, u4CopySize)) {
 		pr_err("copy to user failed\n");
 		return -EFAULT;
