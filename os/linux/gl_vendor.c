@@ -492,6 +492,8 @@ int mtk_cfg80211_vendor_enable_roaming(struct wiphy *wiphy,
 		DBGLOG(REQ, INFO, "wiphy or wdev is NULL\n");
 		return -EINVAL;
 	}
+	if ((data == NULL) || (data_len == 0))
+		return -EINVAL;
 
 	prGlueInfo = (P_GLUE_INFO_T) wiphy_priv(wiphy);
 	if (!prGlueInfo)
