@@ -5749,6 +5749,12 @@ wlanoidSetSwCtrlWrite(IN P_ADAPTER_T prAdapter,
 			prAdapter->rWifiVar.ucUapsd = (BOOLEAN) u4Data;
 		else if (u2SubId == 0x3) {
 			prAdapter->u4UapsdAcBmp = u4Data & BITS(0, 15);
+
+			if (!IS_BSS_INDEX_VALID(u4Data >> 16)) {
+				DBGLOG(OID, ERROR,
+					"Invalid bssidx:%d\n", u4Data >> 16);
+				break;
+			}
 			GET_BSS_INFO_BY_INDEX(prAdapter,
 					      u4Data >> 16)->rPmProfSetupInfo.ucBmpDeliveryAC =
 			    (UINT_8) prAdapter->u4UapsdAcBmp;
