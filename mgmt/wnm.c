@@ -515,6 +515,14 @@ VOID wnmRecvBTMRequest(IN P_ADAPTER_T prAdapter, IN P_SW_RFB_T prSwRfb)
 		struct SUB_IE_BSS_TERM_DURATION_T *prBssTermDuration =
 				(struct SUB_IE_BSS_TERM_DURATION_T *)pucOptInfo;
 
+		if (prSwRfb->u2PacketLen <
+			u2TmpLen + sizeof(struct SUB_IE_BSS_TERM_DURATION_T)) {
+			DBGLOG(WNM, WARN,
+			"BTM: Request frame length is too short\n");
+			cnmMemFree(prAdapter, prMsg);
+			return;
+		}
+
 		prBtmParam->u2TermDuration = prBssTermDuration->u2Duration;
 		kalMemCopy(prBtmParam->aucTermTsf, prBssTermDuration->aucTermTsf, 8);
 		pucOptInfo += sizeof(*prBssTermDuration);
@@ -522,7 +530,9 @@ VOID wnmRecvBTMRequest(IN P_ADAPTER_T prAdapter, IN P_SW_RFB_T prSwRfb)
 		eTransType = BSS_TRANSITION_REQ_ROAMING;
 	}
 	if (ucRequestMode & BTM_REQ_MODE_ESS_DISC_IMM) {
-		if (prSwRfb->u2PacketLen < u2TmpLen + pucOptInfo[0]) {
+		if (prSwRfb->u2PacketLen < u2TmpLen + 1 ||
+			prSwRfb->u2PacketLen <
+			u2TmpLen + pucOptInfo[0]) {
 			DBGLOG(WNM, WARN,
 		       "BTM: Request frame length is less than a standard BTM frame\n");
 			cnmMemFree(prAdapter, prMsg);
