@@ -1675,6 +1675,7 @@ priv_get_struct(IN struct net_device *prNetDev,
 
 	P_GLUE_INFO_T prGlueInfo = NULL;
 	UINT_32 u4BufLen = 0;
+	UINT_32 u4DataLen = 0;
 	/* PUINT_32 pu4IntBuf = NULL; */
 
 	kalMemZero(&aucOidBuf[0], sizeof(aucOidBuf));
@@ -1702,7 +1703,13 @@ priv_get_struct(IN struct net_device *prNetDev,
 
 	switch (u4SubCmd) {
 	case PRIV_CMD_OID:
-		if (copy_from_user(&aucOidBuf[0], prIwReqData->data.pointer, sizeof(NDIS_TRANSPORT_STRUCT))) {
+		if (prIwReqData->data.length >
+			sizeof(NDIS_TRANSPORT_STRUCT))
+			u4DataLen = sizeof(NDIS_TRANSPORT_STRUCT);
+		else
+			u4DataLen = prIwReqData->data.length;
+		if (copy_from_user(&aucOidBuf[0], prIwReqData->data.pointer,
+				   u4DataLen)) {
 			DBGLOG(REQ, INFO, "priv_get_struct() copy_from_user oidBuf fail\n");
 			return -EFAULT;
 		}

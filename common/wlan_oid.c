@@ -12152,7 +12152,17 @@ WLAN_STATUS wlanoidTspecOperation(P_ADAPTER_T prAdapter, PVOID pvBuffer, UINT_32
 		DBGLOG(OID, ERROR, "AisBssInfo is NULL!\n");
 	else if (ucApsdSetting == 2) {
 		P_PM_PROFILE_SETUP_INFO_T prPmProf = NULL;
-		ENUM_ACI_T eAc = aucUp2ACIMap[prTspecParam->rTsInfo.ucuserPriority];
+		ENUM_ACI_T eAc;
+
+		if (prTspecParam->rTsInfo.ucuserPriority
+			>= (ARRAY_SIZE(aucUp2ACIMap))) {
+			DBGLOG(OID, WARN,
+				"userPriority=%d is invalid, resest to 0\n",
+				prTspecParam->rTsInfo.ucuserPriority);
+			prTspecParam->rTsInfo.ucuserPriority = 0;
+		}
+
+		eAc = aucUp2ACIMap[prTspecParam->rTsInfo.ucuserPriority];
 
 		prPmProf = &prAdapter->prAisBssInfo->rPmProfSetupInfo;
 		switch (prTspecParam->rTsInfo.ucDirection) {
