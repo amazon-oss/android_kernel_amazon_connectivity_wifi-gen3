@@ -847,6 +847,17 @@ int mtk_p2p_cfg80211_start_ap(struct wiphy *wiphy, struct net_device *dev, struc
 
 		mtk_p2p_cfg80211_set_channel(wiphy, &settings->chandef);
 
+		if (settings->beacon.tail_len > MAX_IE_LENGTH ||
+			settings->beacon.head_len + settings->beacon.tail_len >
+			OFFSET_OF(WLAN_BEACON_FRAME_T, aucInfoElem) + MAX_IE_LENGTH) {
+			DBGLOG(P2P, ERROR,
+				"Invalid len! head_len[%zu] tail_len[%zu]\n",
+				settings->beacon.head_len,
+				settings->beacon.tail_len);
+			i4Rslt = -EINVAL;
+			break;
+		}
+
 		prP2pBcnUpdateMsg = (P_MSG_P2P_BEACON_UPDATE_T) cnmMemAlloc(prGlueInfo->prAdapter,
 									    RAM_TYPE_MSG,
 									    (sizeof(MSG_P2P_BEACON_UPDATE_T)
@@ -966,6 +977,17 @@ int mtk_p2p_cfg80211_change_beacon(struct wiphy *wiphy, struct net_device *dev, 
 
 		if (mtk_Netdev_To_RoleIdx(prGlueInfo->prP2PInfo, dev, &ucRoleIdx) < 0)
 			break;
+
+		if (beacon->tail_len > MAX_IE_LENGTH ||
+			beacon->head_len + beacon->tail_len >
+			OFFSET_OF(WLAN_BEACON_FRAME_T, aucInfoElem) + MAX_IE_LENGTH) {
+			DBGLOG(P2P, ERROR,
+				"Invalid len! head_len[%zu] tail_len[%zu]\n",
+				beacon->head_len,
+				beacon->tail_len);
+			i4Rslt = -EINVAL;
+			break;
+		}
 
 		if ((beacon->head_len != 0) || (beacon->tail_len != 0)) {
 			prP2pBcnUpdateMsg =
