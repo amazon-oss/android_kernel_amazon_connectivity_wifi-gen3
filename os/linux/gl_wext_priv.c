@@ -2093,6 +2093,9 @@ static BOOLEAN reqSearchSupportedOidEntry(IN UINT_32 rOid, OUT P_WLAN_REQ_ENTRY 
 		} else {
 			i = k + 1;
 		}
+
+		if (k == 0)
+			break;
 	}
 
 	return FALSE;
