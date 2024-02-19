@@ -1748,6 +1748,16 @@ VOID nicRxProcessEventPacket(IN P_ADAPTER_T prAdapter, IN OUT P_SW_RFB_T prSwRfb
 	prGlueInfo = prAdapter->prGlueInfo;
 	wiphy = priv_to_wiphy(prGlueInfo);
 
+	if (prEvent->u2PacketLength > RX_GET_PACKET_MAX_SIZE(prAdapter)
+		|| prEvent->u2PacketLength < sizeof(WIFI_EVENT_T)) {
+		DBGLOG(NIC, ERROR,
+			"Invalid RX event: ID[0x%02X] SEQ[%u] LEN[%u]\n",
+			prEvent->ucEID, prEvent->ucSeqNum,
+			prEvent->u2PacketLength);
+		nicRxReturnRFB(prAdapter, prSwRfb);
+		return;
+	}
+
 	if (prEvent->ucEID != EVENT_ID_LINK_QUALITY &&
 	    prEvent->ucEID != EVENT_ID_RX_ADDBA &&
 	    prEvent->ucEID != EVENT_ID_TX_DONE &&

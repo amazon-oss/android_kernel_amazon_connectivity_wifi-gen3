@@ -634,6 +634,9 @@ struct ACTION_FRAME_SIZE_MAP {
 		.u4PhyRate[RX_VT_FR_MODE_160][MAC_GI_SHORT]       = (_Bw160SGI), \
 	    }
 
+#define RX_GET_PACKET_MAX_SIZE(prAdapter) \
+	(CFG_RX_MAX_PKT_SIZE)
+
 #define RX_INC_CNT(prRxCtrl, eCounter)              \
 	{((P_RX_CTRL_T)prRxCtrl)->au8Statistics[eCounter]++; }
 
