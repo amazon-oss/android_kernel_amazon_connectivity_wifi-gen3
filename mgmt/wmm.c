@@ -860,6 +860,14 @@ wmmParseQosAction(
 			break;
 		}
 
+		/* underflow check */
+		if (prSwRfb->u2PacketLen <
+			(prSwRfb->u2HeaderLen
+			+ (UINT_16)(OFFSET_OF(ACTION_ADDTS_RSP_FRAME,
+					     aucInfoElem))
+			+ WLAN_MAC_HEADER_LEN))
+			break;
+
 		/*for each IE*/
 		u2IEsBufLen = prSwRfb->u2PacketLen - prSwRfb->u2HeaderLen -
 			(UINT_16)(OFFSET_OF(ACTION_ADDTS_RSP_FRAME, aucInfoElem) - WLAN_MAC_HEADER_LEN);
