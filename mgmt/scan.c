@@ -2396,12 +2396,14 @@ static WLAN_STATUS __scanProcessBeaconAndProbeResp(IN P_ADAPTER_T prAdapter, IN 
 
 	prScanInfo = &(prAdapter->rWifiVar.rScanInfo);
 
-	/* 4 <0> Ignore invalid Beacon Frame */
+	/* 4 <0> Ignore invalid Beacon and Probe Response*/
 	if (prSwRfb->u2PacketLen < prSwRfb->u2HeaderLen ||
 		(prSwRfb->u2PacketLen - prSwRfb->u2HeaderLen) <
 	    (TIMESTAMP_FIELD_LEN + BEACON_INTERVAL_FIELD_LEN
-		+ CAP_INFO_FIELD_LEN) || prSwRfb->u2HeaderLen == 0) {
-		DBGLOG(SCN, ERROR, "Ignore invalid Beacon Frame\n");
+		+ CAP_INFO_FIELD_LEN) ||
+		prSwRfb->u2HeaderLen != sizeof(WLAN_MAC_HEADER_T)) {
+		DBGLOG(SCN, ERROR,
+			"Ignore invalid Beacon or Probe Response\n");
 		return rStatus;
 	}
 #if CFG_SLT_SUPPORT
