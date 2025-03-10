@@ -3109,6 +3109,9 @@ VOID qmProcessBarFrame(IN P_ADAPTER_T prAdapter, IN P_SW_RFB_T prSwRfb, OUT P_QU
 	}
 #endif
 
+	if (prSwRfb->ucTid >= CFG_RX_MAX_BA_TID_NUM)
+		return;
+
 	/* Check whether the BA agreement exists */
 	prReorderQueParm = ((prStaRec->aprRxReorderParamRefTbl)[prSwRfb->ucTid]);
 	if (!prReorderQueParm) {
