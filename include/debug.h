@@ -267,6 +267,17 @@ enum DRV_STATUS_T {
 	} while (0)
 #endif
 
+/* LOG function for print to buffer */
+/* If buffer pointer is NULL, redirect to normal DBGLOG */
+#define LOGBUF(_pucBuf, _maxLen, _curLen, _Fmt, ...) \
+	{ \
+		if (_pucBuf) \
+			(_curLen) += kalScnprintf((_pucBuf) + (_curLen), \
+			(_maxLen) - (_curLen), _Fmt, ##__VA_ARGS__); \
+		else \
+			DBGLOG(SW4, LOUD, _Fmt, ##__VA_ARGS__); \
+	}
+
 #define DISP_STRING(_str)       _str
 
 #undef ASSERT
