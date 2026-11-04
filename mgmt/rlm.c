@@ -3261,7 +3261,10 @@ static BOOLEAN rlmRmFrameIsValid(P_SW_RFB_T prSwRfb)
 	UINT_16 u2ElemLen = 0;
 	UINT_16 u2Offset = (UINT_16)OFFSET_OF(ACTION_RM_REQ_FRAME, aucInfoElem);
 	PUINT_8 pucIE = (PUINT_8)prSwRfb->pvHeader;
+	P_IE_MEASUREMENT_REQ_T prCurrMeasElem = NULL;
 	UINT_16 u2CalcIELen = 0;
+	UINT_16 u2IELen = 0;
+	UINT_16 u2MinLen = 0;
 
 	if (prSwRfb->u2PacketLen <= u2Offset) {
 		DBGLOG(RLM, ERROR, "Rm Packet length %d is too short\n", prSwRfb->u2PacketLen);
@@ -3270,8 +3273,33 @@ static BOOLEAN rlmRmFrameIsValid(P_SW_RFB_T prSwRfb)
 	pucIE += u2Offset;
 	u2ElemLen = prSwRfb->u2PacketLen - u2Offset;
 	IE_FOR_EACH(pucIE, u2ElemLen, u2Offset) {
-		if (!IE_LEN(pucIE)) {
-			DBGLOG(RLM, ERROR, "RM IE length is 0\n");
+		u2IELen = IE_LEN(pucIE);
+		if (u2IELen < 3) {
+			DBGLOG(RLM, ERROR, "Abnormal RM IE length is %d\n", u2IELen);
+			return FALSE;
+		}
+
+		prCurrMeasElem = (P_IE_MEASUREMENT_REQ_T)pucIE;
+		switch (prCurrMeasElem->ucMeasurementType) {
+		case ELEM_RM_TYPE_CHNL_LOAD_REQ:
+			u2MinLen = 3 + OFFSET_OF(RM_CHNL_LOAD_REQ_T, aucSubElements);
+			break;
+		case ELEM_RM_TYPE_BEACON_REQ:
+			u2MinLen = 3 + OFFSET_OF(RM_BCN_REQ_T, aucSubElements);
+			break;
+		case ELEM_RM_TYPE_STA_STATISTICS_REQ:
+			u2MinLen = 3 + OFFSET_OF(RM_STA_STATS_REQ_T, aucSubElements);
+			break;
+		case ELEM_RM_TYPE_TSM_REQ:
+			u2MinLen = 3 + OFFSET_OF(RM_TS_MEASURE_REQ_T, aucSubElements);
+			break;
+		default:
+			u2MinLen = 3;
+			break;
+		}
+		if (u2IELen < u2MinLen) {
+			DBGLOG(RLM, ERROR, "Abnormal RM type %d IE length is %d\n",
+			       prCurrMeasElem->ucMeasurementType, u2IELen);
 			return FALSE;
 		}
 		u2CalcIELen += IE_SIZE(pucIE);
