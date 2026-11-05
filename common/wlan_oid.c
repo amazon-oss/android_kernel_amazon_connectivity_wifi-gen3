@@ -7959,6 +7959,8 @@ wlanoidSetNetworkAddress(IN P_ADAPTER_T prAdapter,
 	if (prCmdNetworkAddressList == NULL)
 		return WLAN_STATUS_FAILURE;
 
+	kalMemZero(prCmdNetworkAddressList, u4CmdSize);
+
 #if CFG_ENABLE_GTK_FRAME_FILTER
 	u4IpV4AddrListSize = OFFSET_OF(IPV4_NETWORK_ADDRESS_LIST, arNetAddr) +
 	    (u4IPv4AddrCount * sizeof(IPV4_NETWORK_ADDRESS));

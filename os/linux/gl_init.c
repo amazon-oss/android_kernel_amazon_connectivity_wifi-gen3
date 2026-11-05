@@ -33,6 +33,7 @@
 #include "gl_kal.h"
 #endif
 #include "gl_vendor.h"
+#include <linux/of.h>
 
 #ifdef FW_CFG_SUPPORT
 #include "fwcfg.h"
@@ -48,6 +49,12 @@
 ********************************************************************************
 */
 /* #define MAX_IOREQ_NUM   10 */
+#if defined(CONFIG_IDME) || defined(CONFIG_AMZN_IDME)
+#define IDME_OF_MAC_ADDR	"/idme/mac_addr"
+#define IDME_OF_WIFI_MFG	"/idme/wifi_mfg"
+#define IDME_WIFI_MFG_SIZE	512
+#endif
+
 static struct wireless_dev *gprWdev;
 BOOLEAN fgNvramAvailable;
 UINT_8 g_aucNvram[CFG_FILE_WIFI_REC_SIZE];
@@ -941,6 +948,67 @@ static int wlanSetMacAddress(struct net_device *ndev, void *addr)
 * \return (none)
 */
 /*----------------------------------------------------------------------------*/
+#if defined(CONFIG_IDME) || defined(CONFIG_AMZN_IDME)
+static void idme_get_mac_addr(void)
+{
+	struct device_node *ap;
+	const char *mac_addr;
+	PUINT_8 pucMacAddr = &g_aucNvram[OFFSET_OF(WIFI_CFG_PARAM_STRUCT, aucMacAddress)];
+	int len = 0, i, ret;
+	char buf[3] = {0};
+
+	ap = of_find_node_by_path(IDME_OF_MAC_ADDR);
+	if (!ap)
+		return;
+
+	mac_addr = of_get_property(ap, "value", &len);
+	if (mac_addr && len >= 12) {
+		for (i = 0; i < 12; i += 2) {
+			buf[0] = mac_addr[i];
+			buf[1] = mac_addr[i + 1];
+			ret = kstrtou8(buf, 16, &pucMacAddr[i >> 1]);
+			if (ret)
+				DBGLOG(INIT, WARN, "kstrtou8 failed, i=%d\n", i);
+		}
+	}
+	of_node_put(ap);
+}
+
+static int idme_get_wifi_mfg(void)
+{
+	struct device_node *ap;
+	const char *wifi_mfg;
+	int i, len = 0;
+	int ret = 0;
+	char buf[3] = {0};
+
+	ap = of_find_node_by_path(IDME_OF_WIFI_MFG);
+	if (!ap) {
+		DBGLOG(INIT, WARN, "no idme wifi_mfg\n");
+		return -1;
+	}
+
+	wifi_mfg = of_get_property(ap, "value", &len);
+	if (wifi_mfg && len >= IDME_WIFI_MFG_SIZE * 2) {
+		kalMemZero(g_aucNvram, sizeof(g_aucNvram));
+		for (i = 0; i < IDME_WIFI_MFG_SIZE * 2; i += 2) {
+			buf[0] = wifi_mfg[i];
+			buf[1] = wifi_mfg[i + 1];
+			ret = kstrtou8(buf, 16, &g_aucNvram[i / 2]);
+			if (ret)
+				DBGLOG(INIT, WARN, "kstrtou8 failed, i=%d\n", i);
+		}
+		ret = 0;
+	} else {
+		DBGLOG(INIT, WARN, "idme wifi_mfg len err=%d\n", len);
+		ret = -1;
+	}
+	of_node_put(ap);
+
+	return ret;
+}
+#endif
+
 static void glLoadNvram(IN P_GLUE_INFO_T prGlueInfo, OUT P_REG_INFO_T prRegInfo)
 {
 	UINT_32 i, j;
@@ -972,6 +1040,9 @@ static void glLoadNvram(IN P_GLUE_INFO_T prGlueInfo, OUT P_REG_INFO_T prRegInfo)
 		kalCfgDataRead16(prGlueInfo, OFFSET_OF(WIFI_CFG_PARAM_STRUCT, aucCountryCode[0]), (PUINT_16) aucTmp);
 
 		/* cast to wide characters */
+		if (('X' == aucTmp[0] && 'X' == aucTmp[1]) ||
+			(0 == aucTmp[0] && 0 == aucTmp[1]))
+			aucTmp[0] = aucTmp[1] = 'W';
 		prRegInfo->au2CountryCode[0] = (UINT_16) aucTmp[0];
 		prRegInfo->au2CountryCode[1] = (UINT_16) aucTmp[1];
 
@@ -2671,6 +2742,12 @@ static INT_32 wlanProbe(PVOID pvData)
 		/* Load NVRAM content to REG_INFO_T */
 		kalMemZero(&prGlueInfo->rRegInfo, sizeof(REG_INFO_T));
 
+#if defined(CONFIG_IDME) || defined(CONFIG_AMZN_IDME)
+		if (idme_get_wifi_mfg() == 0)
+			fgNvramAvailable = TRUE;
+		if (fgNvramAvailable)
+			idme_get_mac_addr();
+#endif
 		glLoadNvram(prGlueInfo, &prGlueInfo->rRegInfo);
 
 		/* kalMemCopy(&prGlueInfo->rRegInfo, prRegInfo, sizeof(REG_INFO_T)); */

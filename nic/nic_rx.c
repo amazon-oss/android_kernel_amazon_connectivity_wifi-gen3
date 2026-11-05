@@ -2721,6 +2721,11 @@ VOID nicRxProcessEventPacket(IN P_ADAPTER_T prAdapter, IN OUT P_SW_RFB_T prSwRfb
 	case EVENT_ID_UPDATE_FW_INFO:
 		nicEventUpdateFwInfo(prAdapter, prEvent);
 		break;
+#if CFG_SUPPORT_BA_OFFLOAD
+	case EVENT_ID_BAOFFLOAD_INDICATION:
+		qmHandleEventBaOffloadIndication(prAdapter, prEvent);
+		break;
+#endif
 	case EVENT_ID_ACCESS_REG:
 	case EVENT_ID_NIC_CAPABILITY:
 		/* case EVENT_ID_MAC_MCAST_ADDR: */

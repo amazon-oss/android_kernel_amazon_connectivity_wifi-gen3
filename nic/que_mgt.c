@@ -6937,3 +6937,186 @@ VOID qmHandleDelTspec(P_ADAPTER_T prAdapter, P_STA_RECORD_T prStaRec, ENUM_ACI_T
 	nicTxAdjustTcq(prAdapter);
 	kalSetEvent(prAdapter->prGlueInfo);
 }
+
+#if CFG_SUPPORT_BA_OFFLOAD
+/*----------------------------------------------------------------------------*/
+/*!
+ * \brief Handle BAR
+ *
+ * \param[in] prAdapter Adapter pointer
+ * \param[in] ucStaRecIdx  staRecidx from fw
+ * \param[in] ucTid  uctid from fw
+ * \param[in] u4SSN SSN from FW
+ *
+ * \return (none)
+ */
+/*----------------------------------------------------------------------------*/
+
+void qmHandleBaOffloadBarFrame(IN P_ADAPTER_T prAdapter,
+	IN uint8_t ucStaRecIdx, IN uint8_t ucTid, IN uint32_t u4SSN)
+
+{
+
+	P_STA_RECORD_T prStaRec;
+	P_RX_BA_ENTRY_T prReorderQueParm;
+	QUE_T rReturnedQue;
+	P_QUE_T prReturnedQue = &rReturnedQue;
+	P_QUE_T prReorderQue;
+	uint32_t u4WinStart;
+	uint32_t u4WinEnd;
+
+	DBGLOG(QM, TRACE, "[BAOFD]Receive BAR sta %d tid %d SSN %d!!\n",
+		ucStaRecIdx, ucTid, u4SSN);
+
+	QUEUE_INITIALIZE(prReturnedQue);
+
+	/* Check whether the STA_REC is activated */
+	prStaRec = cnmGetStaRecByIndex(prAdapter, ucStaRecIdx);
+	if (prStaRec == NULL) {
+		return;
+	}
+
+	/* Check whether the BA agreement exists */
+	prReorderQueParm = prStaRec->aprRxReorderParamRefTbl[ucTid];
+	if (!prReorderQueParm) {
+		DBGLOG(QM, WARN, "[BAOFD]BAR for a NULL ReorderQueParm!!\n");
+		return;
+	}
+
+	prReorderQue = &(prReorderQueParm->rReOrderQue);
+	u4WinStart = (uint32_t) (prReorderQueParm->u2WinStart);
+	u4WinEnd = (uint32_t) (prReorderQueParm->u2WinEnd);
+
+	if (qmCompareSnIsLessThan(u4WinStart, u4SSN)) {
+		prReorderQueParm->u2WinStart = (uint16_t) u4SSN;
+		prReorderQueParm->u2WinEnd =
+			((prReorderQueParm->u2WinStart) +
+			(prReorderQueParm->u2WinSize) - 1) % MAX_SEQ_NO_COUNT;
+		DBGLOG(QM, TRACE,
+			"[BAOFD]Advance Case OldStart %d OldEnd %d WinStart %d WinEnd %d\n",
+			u4WinStart, u4WinEnd,
+			prReorderQueParm->u2WinStart,
+			prReorderQueParm->u2WinEnd);
+		qmPopOutDueToFallAhead(prAdapter, prReorderQueParm,
+			prReturnedQue);
+	} else {
+		DBGLOG(QM, TRACE,
+			"[BAOFD]No-Pop Case tid %d SSN %d WinStart %d WinEnd %d\n",
+			ucTid, u4SSN, u4WinStart, u4WinEnd);
+	}
+
+	if (QUEUE_IS_NOT_EMPTY(prReturnedQue)) {
+		DBGLOG(QM, TRACE, "[BAOFD]Need to Pop out packet\n");
+		QM_TX_SET_NEXT_MSDU_INFO(
+			(P_SW_RFB_T) QUEUE_GET_TAIL(
+			prReturnedQue), NULL);
+		wlanProcessQueuedSwRfb(prAdapter,
+			(P_SW_RFB_T)
+			QUEUE_GET_HEAD(prReturnedQue));
+	}
+}
+/*----------------------------------------------------------------------------*/
+/*!
+ * \brief Handle BAR/ADDBA/DELBA event
+ *
+ * \param[in] prAdapter Adapter pointer
+ * \param[in] prEvent The event packet from the FW
+ *
+ * \return (none)
+ */
+/*----------------------------------------------------------------------------*/
+void qmHandleEventBaOffloadIndication(IN P_ADAPTER_T prAdapter,
+		IN P_WIFI_EVENT_T prEvent)
+{
+	struct EVENT_BAOFFLOAD_INDICATE *prEventBaOffloadIndicate;
+	struct BAOFFLOAD_INDICATE_INFO sBaOffloadInfo;
+	P_STA_RECORD_T prStaRec;
+	uint8_t ucStaRecIdx;
+	uint8_t i;
+
+	ASSERT(prAdapter);
+
+	kalMemZero(&sBaOffloadInfo, sizeof(struct BAOFFLOAD_INDICATE_INFO));
+
+	if (prEvent->u2PacketLength < OFFSET_OF(WIFI_EVENT_T, aucBuffer) +
+		sizeof(struct EVENT_BAOFFLOAD_INDICATE)) {
+		DBGLOG(QM, WARN, "[BAOFD]Invalid event length %u\n",
+			prEvent->u2PacketLength);
+		return;
+	}
+
+	prEventBaOffloadIndicate =
+		(struct EVENT_BAOFFLOAD_INDICATE *)(prEvent->aucBuffer);
+
+	DBGLOG(QM, TRACE,
+		"[BAOFD]Receive BAR/ADDBA/DELBA Event count %d!!\n",
+		prEventBaOffloadIndicate->ucEventCnt);
+
+	if (prEventBaOffloadIndicate->ucEventCnt > CFG_RX_MAX_BA_TID_NUM) {
+		DBGLOG(QM, WARN, "[BAOFD]Invalid event count %d\n",
+			prEventBaOffloadIndicate->ucEventCnt);
+		return;
+	}
+
+	for (i = 0; i < prEventBaOffloadIndicate->ucEventCnt; i++) {
+		kalMemCopy(&sBaOffloadInfo,
+			&prEventBaOffloadIndicate->sBaOffloadIndicateInfo[i],
+			sizeof(struct BAOFFLOAD_INDICATE_INFO));
+
+		ucStaRecIdx = sBaOffloadInfo.ucStaRecIdx;
+		prStaRec = QM_GET_STA_REC_PTR_FROM_INDEX(prAdapter, ucStaRecIdx);
+		if (!prStaRec) {
+			DBGLOG(QM, WARN, "[BAOFD]NULL STA_REC!! ucStaRecIdx %d\n", ucStaRecIdx);
+			continue;
+		}
+
+		if (sBaOffloadInfo.ucTid >= CFG_RX_MAX_BA_TID_NUM) {
+			DBGLOG(QM, WARN, "[BAOFD]Invalid TID %d!!\n",
+				sBaOffloadInfo.ucTid);
+			continue;
+		}
+
+		switch (sBaOffloadInfo.eBaOffloadIndicateType) {
+		case BAOFFLOAD_INDICATE_BAR:
+			DBGLOG(QM, TRACE, "[BAOFD]Handle BAR %d %d %d!!\n",
+				ucStaRecIdx,
+				sBaOffloadInfo.ucTid,
+				sBaOffloadInfo.u4SSN);
+			qmHandleBaOffloadBarFrame(prAdapter,
+				ucStaRecIdx,
+				sBaOffloadInfo.ucTid,
+				sBaOffloadInfo.u4SSN);
+			break;
+
+		case BAOFFLOAD_INDICATE_ADDBA:
+			DBGLOG(QM, TRACE, "[BAOFD]Handle ADDBA %d %d %d %d!!\n",
+				ucStaRecIdx,
+				sBaOffloadInfo.ucTid,
+				sBaOffloadInfo.u4SSN,
+				sBaOffloadInfo.u4WinSize);
+			if (qmAddRxBaEntry(prAdapter,
+				ucStaRecIdx,
+				sBaOffloadInfo.ucTid,
+				sBaOffloadInfo.u4SSN,
+				(uint16_t)sBaOffloadInfo.u4WinSize) != TRUE) {
+				DBGLOG(QM, WARN,
+					   "QM: (Warning) Process ADDBA fail\n");
+			}
+			break;
+
+		case BAOFFLOAD_INDICATE_DELBA:
+			DBGLOG(QM, TRACE, "[BAOFD]Handle DELBA %d %d!!\n",
+				ucStaRecIdx,
+				sBaOffloadInfo.ucTid);
+			qmDelRxBaEntry(prAdapter,
+				ucStaRecIdx,
+				sBaOffloadInfo.ucTid,
+				TRUE);
+			break;
+		default:
+			DBGLOG(QM, WARN, "[BAOFD]Should Not Enter Here!!\n");
+			break;
+		}
+	}
+}
+#endif

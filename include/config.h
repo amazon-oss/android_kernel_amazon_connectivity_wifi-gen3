@@ -912,6 +912,7 @@
 #else
 #define CFG_SUPPORT_SCAN_RANDOM_MAC     0
 #endif
+#define CFG_SUPPORT_BA_OFFLOAD 1
 /*------------------------------------------------------------------------------
  * Need FW support
  * If FW can support, then driver enables it.
