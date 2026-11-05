@@ -2617,6 +2617,8 @@ static INT_32 wlanProbe(PVOID pvData)
 					kalReadToFile("/data/misc/wifi/wifi.cfg", pucConfigBuf,
 							 WLAN_CFG_FILE_BUF_SIZE, &u4ConfigReadLen);
 #endif
+				if (u4ConfigReadLen >= WLAN_CFG_FILE_BUF_SIZE)
+					pucConfigBuf[WLAN_CFG_FILE_BUF_SIZE - 1] = '\0';
 				if (pucConfigBuf[0] != '\0' && u4ConfigReadLen > 0)
 					wlanCfgInit(prAdapter, pucConfigBuf, u4ConfigReadLen, 0);
 				kalMemFree(pucConfigBuf, VIR_MEM_TYPE, WLAN_CFG_FILE_BUF_SIZE);
