@@ -712,6 +712,12 @@ static ssize_t procWifiCfgRead(struct file *filp, char __user *buf, size_t count
 			DBGLOG(INIT, WARN, "snprintf fail, key %s\n", prCfgEntry->aucKey);
 			break;
 		}
+		if ((UINT_32)i4CopySize >= sizeof(aucProcBuf) - u4CopySize) {
+			u4CopySize = sizeof(aucProcBuf) - 1;
+			i = WLAN_CFG_ENTRY_NUM_MAX;
+			DBGLOG(INIT, WARN, "too many configure items, buffer full\n");
+			break;
+		}
 		pucBuf += i4CopySize;
 		u4CopySize += i4CopySize;
 		if (u4CopySize + WLAN_CFG_KEY_LEN_MAX + WLAN_CFG_KEY_LEN_MAX + 1 > count)
@@ -723,6 +729,8 @@ static ssize_t procWifiCfgRead(struct file *filp, char __user *buf, size_t count
 		}
 	}
 	*f_pos = i;
+	if (u4CopySize > count)
+		u4CopySize = count;
 	if (copy_to_user(buf, aucProcBuf, u4CopySize)) {
 		pr_err("copy to user failed\n");
 		return -EFAULT;
