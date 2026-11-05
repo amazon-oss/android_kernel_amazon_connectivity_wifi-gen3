@@ -2841,6 +2841,12 @@ VOID rlmComposeIncapableRmRep(
 	P_IE_MEASUREMENT_REPORT_T prRepIE =
 		(P_IE_MEASUREMENT_REPORT_T)(prRep->pucReportFrameBuff + prRep->u2ReportFrameLen);
 
+	if (prRep->u2ReportFrameLen + 5 > RM_REPORT_FRAME_MAX_LENGTH) {
+		DBGLOG(RLM, WARN, "FrameLen:0x%x, no room for incapable report\n",
+			prRep->u2ReportFrameLen);
+		return;
+	}
+
 	prRepIE->ucId = ELEM_ID_MEASUREMENT_REPORT;
 	prRepIE->ucToken = ucToken;
 	prRepIE->ucMeasurementType = ucMeasType;
