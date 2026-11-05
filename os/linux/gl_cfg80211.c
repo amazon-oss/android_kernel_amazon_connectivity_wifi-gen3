@@ -2512,6 +2512,8 @@ int mtk_cfg80211_testmode_cmd(IN struct wiphy *wiphy, IN struct wireless_dev *wd
 	P_GLUE_INFO_T prGlueInfo = NULL;
 	P_NL80211_DRIVER_TEST_MODE_PARAMS prParams = NULL;
 	INT_32 i4Status = -EINVAL;
+	PUINT_8 pucStrCmd = NULL;
+	UINT_32 u4StrCmdLen = 0;
 
 	ASSERT(wiphy);
 
@@ -2552,8 +2554,17 @@ int mtk_cfg80211_testmode_cmd(IN struct wiphy *wiphy, IN struct wireless_dev *wd
 		break;
 #endif
 	case TESTMODE_CMD_ID_STR_CMD:
+		u4StrCmdLen = len - sizeof(*prParams);
+		pucStrCmd = kalMemAlloc(u4StrCmdLen + 1, VIR_MEM_TYPE);
+		if (!pucStrCmd) {
+			i4Status = -ENOMEM;
+			break;
+		}
+		kalMemCopy(pucStrCmd, prParams + 1, u4StrCmdLen);
+		pucStrCmd[u4StrCmdLen] = '\0';
 		i4Status = mtk_cfg80211_process_str_cmd(prGlueInfo,
-				(PUINT_8)(prParams+1), len - sizeof(*prParams));
+				pucStrCmd, u4StrCmdLen);
+		kalMemFree(pucStrCmd, VIR_MEM_TYPE, u4StrCmdLen + 1);
 		break;
 	default:
 		i4Status = -EINVAL;
