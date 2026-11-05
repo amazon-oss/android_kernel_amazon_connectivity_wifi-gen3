@@ -1191,14 +1191,14 @@ INT_32 procInitFs(VOID)
 	}
 	proc_set_user(gprProcNetRoot, KUIDT_INIT(PROC_UID_SHELL), KGIDT_INIT(PROC_GID_WIFI));
 
-	prEntry = proc_create(PROC_DBG_LEVEL_NAME, 0664, gprProcNetRoot, (const struct proc_ops *)&dbglevel_ops);
+	prEntry = proc_create(PROC_DBG_LEVEL_NAME, 0664, gprProcNetRoot, &dbglevel_ops);
 	if (!prEntry) {
 		pr_err("Unable to create /proc entry dbgLevel\n\r");
 		return -1;
 	}
 	proc_set_user(prEntry, KUIDT_INIT(PROC_UID_SHELL), KGIDT_INIT(PROC_GID_WIFI));
 
-	prEntry = proc_create(PROC_AUTO_PERF_CFG, 0664, gprProcNetRoot, (const struct proc_ops *)&auto_perf_ops);
+	prEntry = proc_create(PROC_AUTO_PERF_CFG, 0664, gprProcNetRoot, &auto_perf_ops);
 	if (!prEntry) {
 		DBGLOG(INIT, ERROR, "Unable to create /proc entry %s/n", PROC_AUTO_PERF_CFG);
 		return -1;
@@ -1208,7 +1208,7 @@ INT_32 procInitFs(VOID)
 	init_waitqueue_head(&waitqDrvStatus);
 	mutex_init(&drvStatusLock);
 	fgDrvStatus = TRUE;
-	prEntry = proc_create(PROC_DRV_STATUS, 0660, gprProcRoot, (const struct proc_ops *)&drv_status_ops);
+	prEntry = proc_create(PROC_DRV_STATUS, 0660, gprProcRoot, &drv_status_ops);
 	if (!prEntry) {
 		DBGLOG(INIT, ERROR, "Unable to create /proc entry %s/n", PROC_DRV_STATUS);
 		return -1;
@@ -1260,33 +1260,33 @@ INT_32 procCreateFsEntry(P_GLUE_INFO_T prGlueInfo)
 	DBGLOG(INIT, LOUD, "[%s]\n", __func__);
 	g_prGlueInfo_proc = prGlueInfo;
 
-	prEntry = proc_create(PROC_MCR_ACCESS, 0664, gprProcNetRoot, (const struct proc_ops *)&mcr_ops);
+	prEntry = proc_create(PROC_MCR_ACCESS, 0664, gprProcNetRoot, &mcr_ops);
 	if (prEntry == NULL) {
 		DBGLOG(INIT, ERROR, "Unable to create /proc entry\n\r");
 		return -1;
 	}
 
 	prEntry = proc_create(PROC_PKT_DELAY_DBG, 0664, gprProcNetRoot,
-		(const struct proc_ops *)&proc_pkt_delay_dbg_ops);
+		&proc_pkt_delay_dbg_ops);
 	if (prEntry == NULL) {
 		DBGLOG(INIT, ERROR, "Unable to create /proc entry PktDelayDug\n\r");
 		return -ENOENT;
 	}
 	proc_set_user(prEntry, KUIDT_INIT(PROC_UID_SHELL), KGIDT_INIT(PROC_GID_WIFI));
 
-	prEntry = proc_create(PROC_SET_CAM, 0664, gprProcNetRoot, (const struct proc_ops *)&proc_set_cam_ops);
+	prEntry = proc_create(PROC_SET_CAM, 0664, gprProcNetRoot, &proc_set_cam_ops);
 	if (prEntry == NULL) {
 		DBGLOG(INIT, ERROR, "Unable to create /proc entry SetCAM\n\r");
 		return -1;
 	}
 	proc_set_user(prEntry, KUIDT_INIT(PROC_UID_SHELL), KGIDT_INIT(PROC_GID_WIFI));
 #if CFG_SUPPORT_DEBUG_FS
-	prEntry = proc_create(PROC_ROAM_PARAM, 0664, gprProcNetRoot, (const struct proc_ops *)&roam_ops);
+	prEntry = proc_create(PROC_ROAM_PARAM, 0664, gprProcNetRoot, &roam_ops);
 	if (prEntry == NULL) {
 		DBGLOG(INIT, ERROR, "Unable to create /proc entry\n\r");
 		return -1;
 	}
-	prEntry = proc_create(PROC_COUNTRY, 0664, gprProcNetRoot, (const struct proc_ops *)&country_ops);
+	prEntry = proc_create(PROC_COUNTRY, 0664, gprProcNetRoot, &country_ops);
 	if (prEntry == NULL) {
 		DBGLOG(INIT, ERROR, "Unable to create /proc entry\n\r");
 		return -1;
@@ -1294,7 +1294,7 @@ INT_32 procCreateFsEntry(P_GLUE_INFO_T prGlueInfo)
 #endif
 
 #if CFG_SUPPORT_CFG_FILE
-	prEntry = proc_create(PROC_SET_WIFI_CFG, 0664, gprProcNetRoot, (const struct proc_ops *)&wifi_cfg_ops);
+	prEntry = proc_create(PROC_SET_WIFI_CFG, 0664, gprProcNetRoot, &wifi_cfg_ops);
 	if (prEntry == NULL) {
 		DBGLOG(INIT, ERROR, "Unable to create /proc entry\n\r");
 		return -1;
@@ -1653,7 +1653,7 @@ INT_32 cfgCreateProcEntry(P_GLUE_INFO_T prGlueInfo)
 	prGlueInfo->pProcRoot = gprProcNetRoot;
 	gprGlueInfo = prGlueInfo;
 
-	prEntry = proc_create(PROC_CFG_NAME, 0664, gprProcNetRoot, (const struct proc_ops *)&cfg_ops);
+	prEntry = proc_create(PROC_CFG_NAME, 0664, gprProcNetRoot, &cfg_ops);
 	if (prEntry == NULL) {
 		DBGLOG(INIT, ERROR, "Unable to create /proc entry cfg\n\r");
 		return -1;

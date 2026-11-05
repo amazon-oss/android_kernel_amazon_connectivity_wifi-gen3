@@ -5402,8 +5402,8 @@ int kalMetInitProcfs(IN P_GLUE_INFO_T prGlueInfo)
 	 * |-- met_ctrl         (PROC_MET_PROF_CTRL)
 	 */
 	/* proc_create(PROC_MET_PROF_CTRL, 0x0644, pMetProcDir, &rMetProcFops); */
-	proc_create(PROC_MET_PROF_CTRL, 0, pMetProcDir, (const struct proc_ops *)&rMetProcCtrlFops);
-	proc_create(PROC_MET_PROF_PORT, 0, pMetProcDir, (const struct proc_ops *)&rMetProcPortFops);
+	proc_create(PROC_MET_PROF_CTRL, 0, pMetProcDir, &rMetProcCtrlFops);
+	proc_create(PROC_MET_PROF_PORT, 0, pMetProcDir, &rMetProcPortFops);
 
 	pMetGlobalData = (void *)prGlueInfo;
 
