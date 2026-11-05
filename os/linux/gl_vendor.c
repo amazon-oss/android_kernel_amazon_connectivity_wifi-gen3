@@ -316,7 +316,7 @@ int mtk_cfg80211_vendor_get_channel_list(struct wiphy *wiphy, struct wireless_de
 	struct sk_buff *skb;
 
 	ASSERT(wiphy && wdev);
-	if ((data == NULL) || !data_len)
+	if ((data == NULL) || (data_len < NLA_HDRLEN + sizeof(UINT_32)))
 		return -EINVAL;
 
 	attr = (struct nlattr *)data;
@@ -396,7 +396,7 @@ int mtk_cfg80211_vendor_set_country_code(struct wiphy *wiphy, struct wireless_de
 	UINT_8 country[2] = {0, 0};
 
 	ASSERT(wiphy && wdev);
-	if ((data == NULL) || (data_len == 0))
+	if ((data == NULL) || (data_len < NLA_HDRLEN + 2))
 		return -EINVAL;
 
 	attr = (struct nlattr *)data;
@@ -508,7 +508,7 @@ int mtk_cfg80211_vendor_enable_roaming(struct wiphy *wiphy,
 		DBGLOG(REQ, INFO, "wiphy or wdev is NULL\n");
 		return -EINVAL;
 	}
-	if ((data == NULL) || (data_len == 0))
+	if ((data == NULL) || (data_len < NLA_HDRLEN + sizeof(UINT_32)))
 		return -EINVAL;
 
 	prGlueInfo = (P_GLUE_INFO_T) wiphy_priv(wiphy);
@@ -1576,7 +1576,7 @@ int mtk_cfg80211_vendor_packet_keep_alive_stop(struct wiphy *wiphy, struct wirel
 
 	ASSERT(wiphy);
 	ASSERT(wdev);
-	if ((data == NULL) || !data_len)
+	if ((data == NULL) || (data_len < NLA_HDRLEN + sizeof(UINT_8)))
 		goto nla_put_failure;
 
 	DBGLOG(REQ, TRACE, "vendor command: data_len=%d\r\n", data_len);
@@ -1935,7 +1935,7 @@ int mtk_cfg80211_vendor_set_roaming_policy(struct wiphy *wiphy, struct wireless_
 	ASSERT(wiphy);
 	ASSERT(wdev);
 
-	if ((data == NULL) || !data_len)
+	if ((data == NULL) || (data_len < NLA_HDRLEN + sizeof(UINT_32)))
 		goto nla_put_failure;
 
 	attr = (struct nlattr *)data;
@@ -2023,7 +2023,7 @@ int mtk_cfg80211_vendor_get_version(struct wiphy *wiphy, struct wireless_dev *wd
 	P_GLUE_INFO_T prGlueInfo = NULL;
 	ASSERT(wiphy);
 	ASSERT(wdev);
-	if ((data == NULL) || !data_len)
+	if ((data == NULL) || (data_len < NLA_HDRLEN))
 		return -ENOMEM;
 	kalMemZero(verInfoBuf, 64);
 	attrlist = (struct nlattr *)((UINT_8 *) data);
@@ -2080,7 +2080,7 @@ int mtk_cfg80211_vendor_set_scan_mac_oui(struct wiphy *wiphy,
 	ASSERT(wiphy);
 	ASSERT(wdev);
 
-	if (data == NULL || data_len <= 0) {
+	if (data == NULL || data_len < NLA_HDRLEN + MAC_OUI_LEN) {
 		DBGLOG(REQ, ERROR, "data error(len=%d)\n", data_len);
 		return -EINVAL;
 	}
