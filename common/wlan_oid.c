@@ -12222,6 +12222,10 @@ wlanoidPktProcessIT(P_ADAPTER_T prAdapter, PVOID pvBuffer, UINT_32 u4BufferLen,
 	kalMemZero(aucPacket, sizeof(aucPacket));
 	pucItem = strtok_r(pucSavedPtr, ",", (CHAR **)&pucSavedPtr);
 	while (pucItem) {
+		if (j >= sizeof(aucPacket)) {
+			DBGLOG(OID, ERROR, "IT packet is too long\n");
+			return WLAN_STATUS_FAILURE;
+		}
 		ucByte = *pucItem;
 		i = 0;
 		while (ucByte) {
@@ -12252,6 +12256,7 @@ wlanoidPktProcessIT(P_ADAPTER_T prAdapter, PVOID pvBuffer, UINT_32 u4BufferLen,
 		DBGLOG(OID, ERROR, "packet length %d less than mac header 24\n", j);
 		return WLAN_STATUS_FAILURE;
 	}
+	kalMemZero(&rSwRfb, sizeof(rSwRfb));
 	rSwRfb.pvHeader = (PVOID)&aucPacket[0];
 	rSwRfb.u2PacketLen = j;
 	rSwRfb.u2HeaderLen = WLAN_MAC_MGMT_HEADER_LEN;
