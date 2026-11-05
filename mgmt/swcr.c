@@ -590,6 +590,8 @@ VOID swCtrlCmdCategory0(P_ADAPTER_T prAdapter, UINT_8 ucCate, UINT_8 ucAction, U
 #endif
 		case SWCTRL_DUMP_BSS:
 			{
+				if (!IS_BSS_INDEX_VALID(ucOpt0))
+					break;
 				dumpBss(prAdapter, GET_BSS_INFO_BY_INDEX(prAdapter, ucOpt0));
 			}
 			break;
@@ -842,6 +844,8 @@ VOID testPsCmdCategory0(P_ADAPTER_T prAdapter, UINT_8 ucCate, UINT_8 ucAction, U
 			break;
 		case TEST_PS_SEND_NULL:
 			{
+				if (!prStaRec || !IS_BSS_INDEX_VALID(ucOpt0))
+					break;
 
 				testPsSendQoSNullFrame(prAdapter, prStaRec, (UINT_8) (g_au4SwCr[1] & 0xFF),	/* UP */
 						       ucOpt0, (BOOLEAN) ((g_au4SwCr[1] >> 8) & 0xFF),	/* BMC */
@@ -856,6 +860,8 @@ VOID testPsCmdCategory0(P_ADAPTER_T prAdapter, UINT_8 ucCate, UINT_8 ucAction, U
 			/* g_aprBssInfo[ucOpt0]->fgApToBufferBMC = (g_au4SwCr[1] & 0xFF); */
 			break;
 		case TEST_PS_UPDATE_BEACON:
+			if (!IS_BSS_INDEX_VALID(ucOpt0))
+				break;
 			bssUpdateBeaconContent(prAdapter, ucOpt0 /*networktype */);
 			break;
 
