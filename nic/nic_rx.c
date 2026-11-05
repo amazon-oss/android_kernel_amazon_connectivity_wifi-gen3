@@ -1082,7 +1082,8 @@ VOID nicRxProcessForwardPkt(IN P_ADAPTER_T prAdapter, IN P_SW_RFB_T prSwRfb)
 
 		prMsduInfo->eSrc = TX_PACKET_FORWARDING;
 		prMsduInfo->ucBssIndex = secGetBssIdxByWlanIdx(prAdapter, prSwRfb->ucWlanIdx);
-		prMsduInfo->ucUserPriority = prSwRfb->ucTid;
+		if (prSwRfb->ucTid < TX_DESC_TID_NUM)
+			prMsduInfo->ucUserPriority = prSwRfb->ucTid;
 
 		/* release RX buffer (to rIndicatedRfbList) */
 		prSwRfb->pvPacket = NULL;
