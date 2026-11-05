@@ -497,7 +497,8 @@ VOID wnmRecvBTMRequest(IN P_ADAPTER_T prAdapter, IN P_SW_RFB_T prSwRfb)
 		return;
 	}
 	prMsg = (struct MSG_AIS_BSS_TRANSITION_T *)
-			cnmMemAlloc(prAdapter, RAM_TYPE_MSG, sizeof(struct MSG_AIS_BSS_TRANSITION_T));
+			cnmMemAlloc(prAdapter, RAM_TYPE_MSG, sizeof(struct MSG_AIS_BSS_TRANSITION_T) +
+				prSwRfb->u2PacketLen - OFFSET_OF(struct ACTION_BTM_REQ_FRAME_T, aucOptInfo));
 	if (!prMsg) {
 		DBGLOG(WNM, WARN, "Msg Hdr is NULL\n");
 		return;
@@ -549,7 +550,8 @@ VOID wnmRecvBTMRequest(IN P_ADAPTER_T prAdapter, IN P_SW_RFB_T prSwRfb)
 			eTransType = BSS_TRANSITION_REQ_ROAMING;
 		if (prSwRfb->u2PacketLen > u2TmpLen) {
 			prMsg->u2CandListLen = prSwRfb->u2PacketLen - u2TmpLen;
-			prMsg->pucCandList = pucOptInfo;
+			prMsg->pucCandList = (PUINT_8)(prMsg + 1);
+			kalMemCopy(prMsg->pucCandList, pucOptInfo, prMsg->u2CandListLen);
 			prMsg->ucValidityInterval = prRxFrame->ucValidityInterval;
 		} else
 			DBGLOG(WNM, WARN, "Candidate Include bit is set, but no candidate list\n");
