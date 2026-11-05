@@ -1877,6 +1877,8 @@ static VOID rlmParseIeInfoForAssocRsp(P_ADAPTER_T prAdapter, P_BSS_INFO_T prBssI
 		{
 			struct IE_BSS_MAX_IDLE_PERIOD_T *prBssMaxIdle = (struct IE_BSS_MAX_IDLE_PERIOD_T *)pucIE;
 
+			if (IE_LEN(pucIE) < ELEM_MAX_LEN_BSS_MAX_IDLE_PERIOD)
+				break;
 			prStaRec->u2MaxIdlePeriod = prBssMaxIdle->u2MaxIdlePeriod;
 			prStaRec->ucIdleOption = prBssMaxIdle->ucIdleOption;
 			break;
