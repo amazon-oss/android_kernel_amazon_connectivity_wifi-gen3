@@ -12327,6 +12327,7 @@ wlanoidFwEventIT(P_ADAPTER_T prAdapter, PVOID pvBuffer, UINT_32 u4BufferLen, PUI
 			** we need to replace Roaming with BTM-IT. Length of Roaming is 7 bytes, so pucCmd
 			** need to self add 1, and buffer length need to self minus 1, and copy BTM-IT to pucCmd.
 			*/
+			u4BufferLen = kalStrLen(pucCmd);
 			pucCmd++;
 			u4BufferLen--;
 			kalMemCopy(pucCmd, "BTM-IT", 6);
@@ -12339,6 +12340,10 @@ wlanoidFwEventIT(P_ADAPTER_T prAdapter, PVOID pvBuffer, UINT_32 u4BufferLen, PUI
 					ucRCPI++;
 				if (ucRCPI == OFFSET_OF(struct ACTION_BTM_QUERY_FRAME_T, ucDialogToken))
 					break;
+			}
+			if (i + 2 >= u4BufferLen) {
+				DBGLOG(OID, ERROR, "dialog token not found in IT string\n");
+				return WLAN_STATUS_FAILURE;
 			}
 			/* Replace diaglog token string with the token that is in query frame */
 			ucRCPI = prBtmQuery->ucDialogToken;
