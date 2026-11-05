@@ -493,7 +493,7 @@ VOID nicRxClearFrag(IN P_ADAPTER_T prAdapter, IN P_STA_RECORD_T prStaRec)
 	int i, j;
 	P_FRAG_INFO_T prFragInfo;
 
-	for (i = 0; i < TID_NUM; i++) {
+	for (i = 0; i < TID_NUM + 1; i++) {
 		for (j = 0; j < MAX_NUM_CONCURRENT_FRAGMENTED_MSDUS; j++) {
 			prFragInfo = &prStaRec->rFragInfo[i][j];
 
