@@ -2689,6 +2689,18 @@ VOID nicRxProcessEventPacket(IN P_ADAPTER_T prAdapter, IN OUT P_SW_RFB_T prSwRfb
 
 		prCmdInfo = nicGetPendingCmdInfo(prAdapter, prEvent->ucSeqNum);
 		DBGLOG(RX, INFO, "EVENT_ID_DUMP_MEM, prCmdInfo=%p\n", prCmdInfo);
+		if (prEvent->u2PacketLength < EVENT_HDR_SIZE + OFFSET_OF(EVENT_DUMP_MEM_T, aucBuffer) ||
+		    ((P_EVENT_DUMP_MEM_T) prEvent->aucBuffer)->u4Length >
+		    prEvent->u2PacketLength - EVENT_HDR_SIZE - OFFSET_OF(EVENT_DUMP_MEM_T, aucBuffer)) {
+			DBGLOG(RX, ERROR, "Invalid EVENT_ID_DUMP_MEM length %u\n", prEvent->u2PacketLength);
+			if (prCmdInfo != NULL) {
+				if (prCmdInfo->fgIsOid)
+					kalOidComplete(prAdapter->prGlueInfo, prCmdInfo->fgSetQuery, 0,
+						       WLAN_STATUS_FAILURE);
+				cmdBufFreeCmdInfo(prAdapter, prCmdInfo);
+			}
+			break;
+		}
 		if (prCmdInfo != NULL) {
 			if (prCmdInfo->pfCmdDoneHandler)
 				prCmdInfo->pfCmdDoneHandler(prAdapter, prCmdInfo, prEvent->aucBuffer);
