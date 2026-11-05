@@ -1939,7 +1939,7 @@ int mtk_p2p_cfg80211_testmode_cmd(IN struct wiphy *wiphy, IN struct wireless_dev
 		break;
 #if CFG_SUPPORT_NFC_BEAM_PLUS
 	case 0x11: /* NFC Beam + Indication */
-		if (data && len) {
+		if (data && len >= sizeof(NL80211_DRIVER_SET_NFC_PARAMS)) {
 			P_NL80211_DRIVER_SET_NFC_PARAMS prParams = (P_NL80211_DRIVER_SET_NFC_PARAMS) data;
 
 			DBGLOG(P2P, INFO, "NFC: BEAM[%d]\n", prParams->NFC_Enable);
