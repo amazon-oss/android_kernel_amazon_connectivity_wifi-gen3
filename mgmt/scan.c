@@ -1440,7 +1440,7 @@ P_BSS_DESC_T scanAddToBssDesc(IN P_ADAPTER_T prAdapter, IN P_SW_RFB_T prSwRfb)
 			break;
 
 		case ELEM_ID_TIM:
-			if (IE_LEN(pucIE) <= ELEM_MAX_LEN_TIM) {
+			if (IE_LEN(pucIE) >= 2 && IE_LEN(pucIE) <= ELEM_MAX_LEN_TIM) {
 				prBssDesc->fgDTIMPresent = TRUE;
 				prBssDesc->ucDTIMPeriod = TIM_IE(pucIE)->ucDTIMPeriod;
 			}
