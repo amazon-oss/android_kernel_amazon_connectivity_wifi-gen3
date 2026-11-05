@@ -1508,12 +1508,18 @@ int mtk_cfg80211_vendor_packet_keep_alive_start(struct wiphy *wiphy, struct wire
 				? sizeof(prPkt->pIpPkt):nla_get_u16(attr[i]);
 				break;
 			case MKEEP_ALIVE_ATTRIBUTE_IP_PKT:
+				if (nla_len(attr[i]) < prPkt->u2IpPktLen)
+					goto nla_put_failure;
 				kalMemCopy(prPkt->pIpPkt, nla_data(attr[i]), prPkt->u2IpPktLen);
 				break;
 			case MKEEP_ALIVE_ATTRIBUTE_SRC_MAC_ADDR:
+				if (nla_len(attr[i]) < sizeof(mac_addr))
+					goto nla_put_failure;
 				kalMemCopy(prPkt->ucSrcMacAddr, nla_data(attr[i]), sizeof(mac_addr));
 				break;
 			case MKEEP_ALIVE_ATTRIBUTE_DST_MAC_ADDR:
+				if (nla_len(attr[i]) < sizeof(mac_addr))
+					goto nla_put_failure;
 				kalMemCopy(prPkt->ucDstMacAddr, nla_data(attr[i]), sizeof(mac_addr));
 				break;
 			case MKEEP_ALIVE_ATTRIBUTE_PERIOD_MSEC:
