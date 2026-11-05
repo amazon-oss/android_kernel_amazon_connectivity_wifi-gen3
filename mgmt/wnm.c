@@ -532,7 +532,7 @@ VOID wnmRecvBTMRequest(IN P_ADAPTER_T prAdapter, IN P_SW_RFB_T prSwRfb)
 	if (ucRequestMode & BTM_REQ_MODE_ESS_DISC_IMM) {
 		if (prSwRfb->u2PacketLen < u2TmpLen + 1 ||
 			prSwRfb->u2PacketLen <
-			u2TmpLen + pucOptInfo[0]) {
+			u2TmpLen + 1 + pucOptInfo[0]) {
 			DBGLOG(WNM, WARN,
 		       "BTM: Request frame length is less than a standard BTM frame\n");
 			cnmMemFree(prAdapter, prMsg);
@@ -540,7 +540,7 @@ VOID wnmRecvBTMRequest(IN P_ADAPTER_T prAdapter, IN P_SW_RFB_T prSwRfb)
 		}
 		kalMemCopy(prBtmParam->aucSessionURL, &pucOptInfo[1], pucOptInfo[0]);
 		prBtmParam->ucSessionURLLen = pucOptInfo[0];
-		u2TmpLen += pucOptInfo[0];
+		u2TmpLen += pucOptInfo[0] + 1;
 		pucOptInfo += pucOptInfo[0] + 1;
 		eTransType = BSS_TRANSITION_DISASSOC;
 	}
