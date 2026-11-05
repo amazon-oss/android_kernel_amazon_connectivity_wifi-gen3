@@ -130,8 +130,11 @@ ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/base/power/include/
 #ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/connectivity/common/common_main/include
 #ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/connectivity/common/common_main/linux/include
 #else
-ccflags-y += -I$(TOP)/vendor/mediatek/kernel_modules/connectivity/common/common_main/include
-ccflags-y += -I$(TOP)/vendor/mediatek/kernel_modules/connectivity/common/common_main/linux/include
+ifeq ($(CONN_COMMON_DIR),)
+$(error CONN_COMMON_DIR is not set)
+endif
+ccflags-y += -I$(CONN_COMMON_DIR)/common_main/include
+ccflags-y += -I$(CONN_COMMON_DIR)/common_main/linux/include
 #endif
 
 ccflags-y += -I$(srctree)/include/linux -I$(srctree)/include/linux/sched -I$(srctree)/include/uapi/linux
