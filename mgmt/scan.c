@@ -2105,7 +2105,13 @@ WLAN_STATUS scanProcessBeaconAndProbeResp(IN P_ADAPTER_T prAdapter, IN P_SW_RFB_
 	if (prRmReq->rBcnRmParam.eState == RM_ON_GOING) {
 		struct RM_BEACON_REPORT_PARAMS rRepParams;
 		P_WLAN_BEACON_FRAME_T prWlanBeacon = (P_WLAN_BEACON_FRAME_T)prSwRfb->pvHeader;
-		UINT_16 u2IELen = prSwRfb->u2PacketLen - OFFSET_OF(WLAN_BEACON_FRAME_T, aucInfoElem);
+		UINT_16 u2IELen;
+
+		if (prSwRfb->u2PacketLen < OFFSET_OF(WLAN_BEACON_FRAME_T, aucInfoElem)) {
+			DBGLOG(SCN, ERROR, "Ignore invalid Beacon or Probe Response\n");
+			return WLAN_STATUS_SUCCESS;
+		}
+		u2IELen = prSwRfb->u2PacketLen - OFFSET_OF(WLAN_BEACON_FRAME_T, aucInfoElem);
 
 		kalMemZero(&rRepParams, sizeof(rRepParams));
 		if (u2IELen > CFG_IE_BUFFER_SIZE)
