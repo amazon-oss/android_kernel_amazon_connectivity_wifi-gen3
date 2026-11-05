@@ -1778,6 +1778,7 @@ void mtk_p2p_cfg80211_mgmt_frame_register(IN struct wiphy *wiphy,
 
 }				/* mtk_p2p_cfg80211_mgmt_frame_register */
 
+#if (KERNEL_VERSION(5, 8, 0) <= CFG80211_VERSION_CODE)
 void mtk_p2p_cfg80211_frame_update(struct wiphy *wiphy,
 				struct wireless_dev *wdev,
 				struct mgmt_frame_regs *upd)
@@ -1848,6 +1849,7 @@ void mtk_p2p_cfg80211_frame_update(struct wiphy *wiphy,
 	wake_up_interruptible(&prGlueInfo->waitq);
 
 }
+#endif
 
 #if CONFIG_NL80211_TESTMODE
 

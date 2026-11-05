@@ -434,9 +434,11 @@ void mtk_p2p_cfg80211_mgmt_frame_register(IN struct wiphy *wiphy,
 					  struct wireless_dev *wdev,
 					  IN u16 frame_type, IN bool reg);
 
+#if (KERNEL_VERSION(5, 8, 0) <= CFG80211_VERSION_CODE)
 void mtk_p2p_cfg80211_frame_update(struct wiphy *wiphy,
 				struct wireless_dev *wdev,
 				struct mgmt_frame_regs *upd);
+#endif
 
 #if (KERNEL_VERSION(5, 15, 0) <= CFG80211_VERSION_CODE)
 int
