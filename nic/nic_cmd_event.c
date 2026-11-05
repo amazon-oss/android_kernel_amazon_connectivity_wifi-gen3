@@ -1593,6 +1593,10 @@ UINT_32 TsfRawData2IqFmt(P_EVENT_DUMP_MEM_T prEventDumpMem)
 
 	for (u4SrcOffset = 0, u4RemainByte = prEventDumpMem->u4Length; u4RemainByte > 0;) {
 		u4FmtLen = 4;
+		if (u4IQDataIndex >= ARRAY_SIZE(g_au4I0Data[0])) {
+			DBGLOG(RFTEST, ERROR, "TsfRawData2IqFmt : IQ data buffer full\n");
+			break;
+		}
 		if (u4RemainByte & 0x80000000) {
 			u4RemainByte = 0;
 			u4CpyLen = 0;
@@ -1602,7 +1606,7 @@ UINT_32 TsfRawData2IqFmt(P_EVENT_DUMP_MEM_T prEventDumpMem)
 
 		DBGLOG(RFTEST, TRACE, "TsfRawData2IqFmt : u4CpyLen = %u\n", u4CpyLen);
 
-		memcpy(&icapBusData + ucDstOffset, &prEventDumpMem->aucBuffer[0] + u4SrcOffset, u4CpyLen);
+		memcpy((PUINT_8)&icapBusData + ucDstOffset, &prEventDumpMem->aucBuffer[0] + u4SrcOffset, u4CpyLen);
 		if (prEventDumpMem->eIcapContent == ICAP_CONTENT_FIIQ ||
 		    prEventDumpMem->eIcapContent == ICAP_CONTENT_FDIQ) {
 			/* sprintf(pucDataWF0, "%8d,%8d\n",
