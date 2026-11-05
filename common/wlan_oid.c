@@ -11835,6 +11835,9 @@ wlanoidSendNeighborRequest(P_ADAPTER_T prAdapter, PVOID pvSetBuffer, UINT_32 u4S
 		return WLAN_STATUS_SUCCESS;
 	}
 
+	if (u4SetBufferLen > ELEM_MAX_LEN_SSID)
+		u4SetBufferLen = ELEM_MAX_LEN_SSID;
+
 	ucSSIDIELen = (UINT_8)(u4SetBufferLen + sizeof(*prSSIDIE));
 	prSSIDIE = kalMemAlloc(ucSSIDIELen, PHY_MEM_TYPE);
 	if (!prSSIDIE) {
