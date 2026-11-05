@@ -1247,6 +1247,7 @@ p2pFuncProcessBeacon(IN P_ADAPTER_T prAdapter,
 	P_WLAN_BEACON_FRAME_T prBcnFrame = (P_WLAN_BEACON_FRAME_T) NULL;
 	P_MSDU_INFO_T prBcnMsduInfo = (P_MSDU_INFO_T) NULL;
 	PUINT_8 pucCachedIEBuf = (PUINT_8)NULL;
+	UINT_32 u4HdrLen, u4BodyLen;
 
 	do {
 		ASSERT_BREAK((prAdapter != NULL) && (prP2pBssInfo != NULL) && (prBcnUpdateInfo != NULL));
@@ -1259,6 +1260,14 @@ p2pFuncProcessBeacon(IN P_ADAPTER_T prAdapter,
 		}
 
 		prBcnFrame = (P_WLAN_BEACON_FRAME_T) ((ULONG) prBcnMsduInfo->prPacket + MAC_TX_RESERVED_FIELD);
+
+		u4HdrLen = pucNewBcnHdr ? u4NewHdrLen : prBcnUpdateInfo->u4BcnHdrLen;
+		u4BodyLen = pucNewBcnBody ? u4NewBodyLen : prBcnUpdateInfo->u4BcnBodyLen;
+		if (u4BodyLen > MAX_IE_LENGTH ||
+		    u4HdrLen + u4BodyLen > OFFSET_OF(WLAN_BEACON_FRAME_T, aucInfoElem[0]) + MAX_IE_LENGTH) {
+			DBGLOG(P2P, ERROR, "Invalid beacon len: hdr %u body %u\n", u4HdrLen, u4BodyLen);
+			return WLAN_STATUS_INVALID_LENGTH;
+		}
 
 		if (!pucNewBcnBody) {
 			/* If no Beacon body update, cache the old body to use */
