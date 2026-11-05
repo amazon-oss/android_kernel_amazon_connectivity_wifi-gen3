@@ -6417,6 +6417,9 @@ VOID qmHandleRxDhcpPackets(P_ADAPTER_T prAdapter, P_SW_RFB_T prSwRfb)
 	if (unlikely(prSwRfb->u2PacketLen <
 		ETHER_HEADER_LEN + ipHLen + udpLen))
 		return;
+	/* 248 is from udp header to the beginning of dhcp option */
+	if (udpLen < 248)
+		return;
 
 	prBootp = (P_BOOTP_PROTOCOL_T) &pucUdpBody[8];
 
@@ -6433,8 +6436,21 @@ VOID qmHandleRxDhcpPackets(P_ADAPTER_T prAdapter, P_SW_RFB_T prSwRfb)
 		/* bcz of the strange P_BOOTP_PROTOCOL_T, the dhcp magic code was count in dhcp options
 		 * so need to [i + 4] to skip it
 		 */
+		if (prBootp->aucOptions[i + 4] == 0) {
+			/* pad */
+			i++;
+			continue;
+		}
+		if (prBootp->aucOptions[i + 4] == 255)
+			return;
+		if (i + 2 > udpLen - 248 ||
+		    i + 2 + prBootp->aucOptions[i + 5] > udpLen - 248)
+			break;
+
 		switch (prBootp->aucOptions[i + 4]) {
 		case 3:
+			if (prBootp->aucOptions[i + 5] < 4)
+				break;
 			/* both dhcp ack and offer will update it */
 			if (prBootp->aucOptions[i + 6] ||
 				prBootp->aucOptions[i + 7] ||
@@ -6454,6 +6470,8 @@ VOID qmHandleRxDhcpPackets(P_ADAPTER_T prAdapter, P_SW_RFB_T prSwRfb)
 			dhcpGatewayGot = 1;
 			break;
 		case 53:
+			if (prBootp->aucOptions[i + 5] < 1)
+				break;
 			if (prBootp->aucOptions[i + 6] != 0x02 && prBootp->aucOptions[i + 6] != 0x05) {
 				DBGLOG(INIT, WARN, "wrong dhcp message type, type: %d\n", prBootp->aucOptions[i + 6]);
 				if (dhcpGatewayGot)
