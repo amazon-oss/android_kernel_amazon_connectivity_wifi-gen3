@@ -5869,7 +5869,7 @@ static UINT_8 aisGetNeighborApPreference(PUINT_8 pucSubIe, UINT_8 ucLength)
 	UINT_16 u2Offset = 0;
 
 	IE_FOR_EACH(pucSubIe, ucLength, u2Offset) {
-		if (IE_ID(pucSubIe) == 3)
+		if (IE_ID(pucSubIe) == 3 && IE_LEN(pucSubIe) >= 1)
 			return pucSubIe[2];
 	}
 	/* If no preference element is presence, give default value(lowest) 0 */
@@ -5881,7 +5881,7 @@ static UINT_64 aisGetBssTermTsf(PUINT_8 pucSubIe, UINT_8 ucLength)
 	UINT_16 u2Offset = 0;
 
 	IE_FOR_EACH(pucSubIe, ucLength, u2Offset) {
-		if (IE_ID(pucSubIe) == 4)
+		if (IE_ID(pucSubIe) == 4 && IE_LEN(pucSubIe) >= 8)
 			return *(UINT_64 *)&pucSubIe[2];
 	}
 	/* If no preference element is presence, give default value(lowest) 0 */
@@ -5902,10 +5902,17 @@ VOID aisCollectNeighborAP(P_ADAPTER_T prAdapter, PUINT_8 pucApBuf,
 	LINK_MERGE_TO_TAIL(&prAPlist->rFreeLink, &prAPlist->rUsingLink);
 	for (c2BufLen = u2ApBufLen; c2BufLen > 0; c2BufLen -= IE_SIZE(prIe),
 		prIe = (struct IE_NEIGHBOR_REPORT_T *)((PUINT_8)prIe + IE_SIZE(prIe))) {
+		if (c2BufLen < 2 || c2BufLen < IE_SIZE(prIe)) {
+			DBGLOG(AIS, WARN, "Truncated neighbor report\n");
+			break;
+		}
+		if (prIe->ucId != ELEM_ID_NEIGHBOR_REPORT ||
+		    IE_SIZE(prIe) < OFFSET_OF(struct IE_NEIGHBOR_REPORT_T, aucSubElem))
+			continue;
 		/* BIT0-1: AP reachable, BIT2: same security with current setting,
 		** BIT3: same authenticator with current AP
 		*/
-		if (prIe->ucId != ELEM_ID_NEIGHBOR_REPORT || (prIe->u4BSSIDInfo & 0x7) != 0x7)
+		if ((prIe->u4BSSIDInfo & 0x7) != 0x7)
 			continue;
 		LINK_MGMT_GET_ENTRY(prAPlist, prNeighborAP, struct NEIGHBOR_AP_T, VIR_MEM_TYPE);
 		if (!prNeighborAP)
