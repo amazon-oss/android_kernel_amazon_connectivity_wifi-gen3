@@ -12608,9 +12608,12 @@ wlanoidConfigRoaming(IN P_ADAPTER_T prAdapter,
 	int i;
 
 	attrlist = (struct nlattr *)pvSetBuffer;
+	if (!nla_ok(attrlist, u4SetBufferLen))
+		return WLAN_STATUS_INVALID_LENGTH;
 
 	/* get the number of blacklist and copy those mac addresses from HAL */
-	if (attrlist->nla_type == WIFI_ATTRIBUTE_ROAMING_BLACKLIST_NUM) {
+	if (attrlist->nla_type == WIFI_ATTRIBUTE_ROAMING_BLACKLIST_NUM &&
+	    nla_len(attrlist) >= sizeof(UINT_32)) {
 		numOfList[0] = nla_get_u32(attrlist);
 		len_shift += NLA_ALIGN(attrlist->nla_len);
 	}
@@ -12623,7 +12626,11 @@ wlanoidConfigRoaming(IN P_ADAPTER_T prAdapter,
 		/* Start to receive blacklist mac addresses and set to FWK blacklist */
 		attrlist = (struct nlattr *)((UINT_8 *) pvSetBuffer + len_shift);
 		for (i = 0; i < numOfList[0]; i++) {
-			if (attrlist->nla_type == WIFI_ATTRIBUTE_ROAMING_BLACKLIST_BSSID)
+			if (len_shift >= u4SetBufferLen ||
+			    !nla_ok(attrlist, u4SetBufferLen - len_shift))
+				break;
+			if (attrlist->nla_type == WIFI_ATTRIBUTE_ROAMING_BLACKLIST_BSSID &&
+			    nla_len(attrlist) >= MAC_ADDR_LEN)
 				prBlackList = aisAddBlacklistByBssid(prAdapter, nla_data(attrlist),
 									AIS_BLACK_LIST_FROM_FWK);
 			len_shift += NLA_ALIGN(attrlist->nla_len);
