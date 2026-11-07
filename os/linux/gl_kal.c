@@ -5504,32 +5504,13 @@ UINT_64 kalGetBootTime(void)
 }
 
 #if CFG_SUPPORT_WAKEUP_REASON_DEBUG
- /* #if 0can not link this function defined by spm, so remove it. */
-/* if SPM is not implement this function, we will use this default one */
-wake_reason_t __weak slp_get_wake_reason(VOID)
-{
-	DBGLOG(INIT, WARN, "SPM didn't define this function!\n");
-	return WR_NONE;
-}
-
 #ifdef MT6630
-/* if SPM is not implement this function, we will use this default one */
-bool __weak spm_read_eint_status(UINT_32 u4EintNum)
-{
-	DBGLOG(INIT, WARN, "SPM didn't define this function!\n");
-	return FALSE;
-}
 static inline BOOLEAN spm_check_wakesrc(VOID)
 {
 	return spm_read_eint_status(4);
 }
 
 #else
-/* if SPM is not implement this function, we will use this default one */
-UINT_32 __weak spm_get_last_wakeup_src(VOID)
-{
-	return 0;
-}
 static inline BOOLEAN spm_check_wakesrc(VOID)
 {
 	return !!(spm_get_last_wakeup_src() & WAKE_SRC_CONN2AP);
@@ -5925,13 +5906,13 @@ VOID kalPerMonHandler(IN P_ADAPTER_T prAdapter, ULONG ulParam)
 	DBGLOG(SW4, TRACE, "exit kalPerMonHandler\n");
 }
 
-INT_32 __weak kalBoostCpu(UINT_32 core_num)
+INT_32 kalBoostCpu(UINT_32 core_num)
 {
 	DBGLOG(SW4, WARN, "enter weak kalBoostCpu, core_num:%d\n", core_num);
 	return 0;
 }
 
-INT_32 __weak kalSetCpuNumFreq(UINT_32 u4CoreNum, UINT_32 u4Freq)
+INT_32 kalSetCpuNumFreq(UINT_32 u4CoreNum, UINT_32 u4Freq)
 {
 	DBGLOG(SW4, INFO, "enter weak kalSetCpuNumFreq, u4CoreNum:%d, urFreq:%d\n", u4CoreNum, u4Freq);
 	return 0;
@@ -6094,7 +6075,7 @@ UINT_8 kalGetEapolKeyType(P_NATIVE_PACKET prPacket)
 	return (UINT_8)secGetEapolKeyType(prSkb->data);
 }
 
-VOID __weak kalSetEmiMpuProtection(phys_addr_t emiPhyBase, UINT_32 size, BOOLEAN enable)
+VOID kalSetEmiMpuProtection(phys_addr_t emiPhyBase, UINT_32 size, BOOLEAN enable)
 {
 	DBGLOG(SW4, WARN, "EMI MPU function is not defined\n");
 }

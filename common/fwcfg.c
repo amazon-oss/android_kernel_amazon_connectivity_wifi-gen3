@@ -30,7 +30,7 @@ static char *strtok_r(char *s, const char *delim, char **last);
 *                            P U B L I C   D A T A
 ********************************************************************************
 */
-struct _FW_CFG __weak fwCfgArray[] = {
+static struct _FW_CFG fwCfgArray[] = {
 };
 #ifdef CFG_SUPPORT_COEX_IOT_AP
 /*
@@ -60,12 +60,12 @@ struct FwCfgForIotAP fwCfgIotAP[] = {
 *                              F U N C T I O N S
 *********************************************************************************
 */
-INT_32 __weak getFwCfgItemNum(void)
+INT_32 getFwCfgItemNum(void)
 {
 	return ARRAY_SIZE(fwCfgArray);
 }
 
-PUINT_8 __weak getFwCfgItemKey(UINT_8 i)
+PUINT_8 getFwCfgItemKey(UINT_8 i)
 {
 	if (i < ARRAY_SIZE(fwCfgArray))
 		return fwCfgArray[i].key;
@@ -73,7 +73,7 @@ PUINT_8 __weak getFwCfgItemKey(UINT_8 i)
 		return NULL;
 }
 
-PUINT_8 __weak getFwCfgItemValue(UINT_8 i)
+PUINT_8 getFwCfgItemValue(UINT_8 i)
 {
 	if (i < ARRAY_SIZE(fwCfgArray))
 		return fwCfgArray[i].value;
