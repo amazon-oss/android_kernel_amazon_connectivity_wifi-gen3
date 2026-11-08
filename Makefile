@@ -2,7 +2,7 @@
 KVERSION := $(shell uname -r)
 
 CONN_ALPS_OUT_PATH := $(wildcard $(abspath $(O)/../vendor/mediatek/kernel_modules/connectivity/))
-CONNECTIVITY_OUT_PATH := $(if $(CONN_ALPS_OUT_PATH), $(CONN_ALPS_OUT_PATH), $(CONN_EAP_OUT_PATH))
+CONNECTIVITY_OUT_PATH := $(strip $(if $(CONN_ALPS_OUT_PATH), $(CONN_ALPS_OUT_PATH), $(CONN_EAP_OUT_PATH)))
 
 $(info Default out path=$(CONN_ALPS_OUT_PATH))
 $(info Connectivity out path=$(CONNECTIVITY_OUT_PATH))
