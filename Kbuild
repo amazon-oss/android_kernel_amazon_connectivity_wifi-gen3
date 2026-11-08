@@ -34,7 +34,7 @@ $(info KO_CODE_PATH=$(KO_CODE_PATH))
 # ---------------------------------------------------
 WLAN_CHIP_ID := MT6631
 
-CONFIG_MTK_WIFI_PKT_OFLD_SUPPORT=y
+CONFIG_MTK_WIFI_PKT_OFLD_SUPPORT=n
 CONFIG_MTK_WIFI_APF_SUPPORT=y
 
 DRIVER_BUILD_DATE=$(shell date +%Y%m%d%H%M%S)
