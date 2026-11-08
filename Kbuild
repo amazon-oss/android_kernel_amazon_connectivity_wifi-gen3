@@ -267,6 +267,7 @@ endif
 
 ifneq ($(wildcard $(KO_CODE_PATH)/$(PLAT_DIR)plat_priv.c),)
 PLAT_OBJS := $(PLAT_DIR)plat_priv.o
+ccflags-y += -DHAVE_PLAT_PRIV
 endif
 
 # ---------------------------------------------------

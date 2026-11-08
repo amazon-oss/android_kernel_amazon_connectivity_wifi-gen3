@@ -5887,11 +5887,13 @@ VOID kalPerMonHandler(IN P_ADAPTER_T prAdapter, ULONG ulParam)
 	DBGLOG(SW4, TRACE, "exit kalPerMonHandler\n");
 }
 
+#ifndef HAVE_PLAT_PRIV
 INT_32 kalBoostCpu(UINT_32 core_num)
 {
 	DBGLOG(SW4, WARN, "enter weak kalBoostCpu, core_num:%d\n", core_num);
 	return 0;
 }
+#endif
 
 INT_32 kalSetCpuNumFreq(UINT_32 u4CoreNum, UINT_32 u4Freq)
 {
@@ -6056,10 +6058,12 @@ UINT_8 kalGetEapolKeyType(P_NATIVE_PACKET prPacket)
 	return (UINT_8)secGetEapolKeyType(prSkb->data);
 }
 
+#if !defined(HAVE_PLAT_PRIV) || (!IS_ENABLED(CONFIG_MTK_EMI) && !IS_ENABLED(CONFIG_MTK_EMI_LEGACY))
 VOID kalSetEmiMpuProtection(phys_addr_t emiPhyBase, UINT_32 size, BOOLEAN enable)
 {
 	DBGLOG(SW4, WARN, "EMI MPU function is not defined\n");
 }
+#endif
 
 VOID kalVcoreInitUninit(BOOLEAN fgInit)
 {
