@@ -22,6 +22,13 @@
 
 #include <linux/pm_qos.h>
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 19, 0) && defined(FREQ_QOS_MAX_DEFAULT_VALUE)
+#define USE_FREQ_QOS 1
+#include <linux/cpufreq.h>
+#include <linux/list.h>
+#include <linux/slab.h>
+#endif
+
 #if IS_ENABLED(CONFIG_MTK_EMI) || IS_ENABLED(CONFIG_MTK_EMI_LEGACY)
 #include <mt_emi_api.h>
 #endif
@@ -41,6 +48,77 @@ static DEFINE_MUTEX(grPmQosLock);
 
 #endif
 
+#ifdef USE_FREQ_QOS
+static DEFINE_MUTEX(wlan_policy_lock);
+static LIST_HEAD(wlan_policy_list);
+
+struct wlan_policy {
+	struct freq_qos_request qos_req;
+	struct list_head list;
+	int cpu;
+};
+
+static void kalRemoveCpuFreqRequests(void)
+{
+	struct wlan_policy *wReq, *prNext;
+
+	list_for_each_entry_safe(wReq, prNext, &wlan_policy_list, list) {
+		freq_qos_remove_request(&wReq->qos_req);
+		list_del(&wReq->list);
+		kfree(wReq);
+	}
+}
+
+static void kalSetCpuFreq(s32 freq)
+{
+	int cpu, ret;
+	struct cpufreq_policy *policy;
+	struct wlan_policy *wReq;
+	bool fgFail = false;
+
+	if (list_empty(&wlan_policy_list)) {
+		for_each_possible_cpu(cpu) {
+			policy = cpufreq_cpu_get(cpu);
+			if (!policy)
+				continue;
+
+			wReq = kzalloc(sizeof(struct wlan_policy), GFP_KERNEL);
+			if (!wReq) {
+				fgFail = true;
+				goto end;
+			}
+			wReq->cpu = cpu;
+
+			ret = freq_qos_add_request(&policy->constraints,
+				&wReq->qos_req, FREQ_QOS_MIN, FREQ_QOS_MIN_DEFAULT_VALUE);
+			if (ret < 0) {
+				pr_debug("freq_qos_add_request fail cpu%d ret=%d\n",
+					 wReq->cpu, ret);
+				kfree(wReq);
+				fgFail = true;
+				goto end;
+			}
+
+			list_add_tail(&wReq->list, &wlan_policy_list);
+end:
+			cpufreq_cpu_put(policy);
+			if (fgFail)
+				break;
+		}
+
+		if (fgFail)
+			kalRemoveCpuFreqRequests();
+	}
+
+	list_for_each_entry(wReq, &wlan_policy_list, list) {
+		ret = freq_qos_update_request(&wReq->qos_req, freq);
+		if (ret < 0)
+			pr_debug("freq_qos_update_request fail cpu%d freq=%d ret=%d\n",
+				 wReq->cpu, freq, ret);
+	}
+}
+#endif
+
 int kalBoostCpu(unsigned int level)
 {
 #if LINUX_VERSION_CODE < KERNEL_VERSION(4, 19, 0)
@@ -53,7 +131,14 @@ int kalBoostCpu(unsigned int level)
 	static struct pm_qos_request wifi_qos_request;
 #endif
 
-#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 19, 0)
+#ifdef USE_FREQ_QOS
+	mutex_lock(&wlan_policy_lock);
+	if (level)
+		kalSetCpuFreq(MAX_CPU_FREQ);
+	else
+		kalRemoveCpuFreqRequests();
+	mutex_unlock(&wlan_policy_lock);
+#elif LINUX_VERSION_CODE < KERNEL_VERSION(4, 19, 0)
 	for (i = 0; i < CLUSTER_NUM; i++) {
 		freq_to_set[i].max = -1; /* -1 means don't care */
 		freq_to_set[i].min = level ? MAX_CPU_FREQ : -1;
