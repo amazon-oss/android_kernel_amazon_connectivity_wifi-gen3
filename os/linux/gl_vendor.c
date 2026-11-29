@@ -2450,7 +2450,7 @@ int mtk_cfg80211_vendor_iw_cmd(struct wiphy *wiphy,
 			break;
 		case IW_PRIV_TYPE_CHAR:
 			/* Display args */
-			out[n] = '\0';
+			buffer[n] = '\0';
 			LOGBUF(out, cmd_size, i4BytesWritten,
 			       "%s\n", buffer);
 			break;
