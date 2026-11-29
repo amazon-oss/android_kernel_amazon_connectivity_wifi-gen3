@@ -2221,6 +2221,9 @@ int mtk_cfg80211_vendor_iw_cmd(struct wiphy *wiphy,
 		i4BytesWritten = -ENOMEM;
 		goto error;
 	}
+	kalMemZero(buffer, buffer_size);
+	kalMemZero(&info, sizeof(info));
+	kalMemZero(&wrq, sizeof(wrq));
 
 	kalStrnCpy(cmd, data,
 		(data_len < sizeof(cmd)) ? data_len : sizeof(cmd) - 1);
