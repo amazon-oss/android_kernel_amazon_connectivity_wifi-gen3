@@ -2361,6 +2361,15 @@ int mtk_cfg80211_vendor_iw_cmd(struct wiphy *wiphy,
 		goto error;
 	}
 
+	if ((priv[k].get_args & IW_PRIV_TYPE_MASK) &&
+	    (priv[k].get_args & IW_PRIV_SIZE_MASK) &&
+	    (!(priv[k].get_args & IW_PRIV_SIZE_FIXED) ||
+	     (get_priv_size(priv[k].get_args) > IFNAMSIZ))) {
+		DBGLOG(REQ, ERROR, "%s needs a user buffer\n", cmdname);
+		i4BytesWritten = -EOPNOTSUPP;
+		goto error;
+	}
+
 	/* Those two tests are important. They define how the driver
 	 * will have to handle the data
 	 */
@@ -2381,8 +2390,10 @@ int mtk_cfg80211_vendor_iw_cmd(struct wiphy *wiphy,
 			/* Third case : args won't fit in wrq, or variable
 			 * number of args
 			 */
-			wrq.u.data.pointer = (caddr_t)buffer;
-			wrq.u.data.flags = subcmd;
+			DBGLOG(REQ, ERROR, "%s needs a user buffer\n",
+			       cmdname);
+			i4BytesWritten = -EOPNOTSUPP;
+			goto error;
 		}
 	}
 
