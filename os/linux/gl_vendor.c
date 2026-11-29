@@ -2326,7 +2326,7 @@ int mtk_cfg80211_vendor_iw_cmd(struct wiphy *wiphy,
 
 				/* Fetch string */
 				kalMemCopy(buffer, args[i], wrq.u.data.length);
-				buffer[sizeof(buffer) - 1] = '\0';
+				buffer[wrq.u.data.length - 1] = '\0';
 				i++;
 			} else {
 				wrq.u.data.length = 1;
