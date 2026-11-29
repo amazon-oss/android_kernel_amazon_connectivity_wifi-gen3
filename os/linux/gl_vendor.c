@@ -2461,7 +2461,7 @@ int mtk_cfg80211_vendor_iw_cmd(struct wiphy *wiphy,
 
 error:
 	if (buffer)
-		kalMemFree(buffer, VIR_MEM_TYPE, sizeof(struct char));
+		kalMemFree(buffer, VIR_MEM_TYPE, buffer_size);
 
 	return i4BytesWritten;
 }
