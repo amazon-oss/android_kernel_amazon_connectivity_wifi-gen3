@@ -2147,6 +2147,8 @@ int mtk_cfg80211_vendor_string_cmd(struct wiphy *wiphy,
 
 	prGlueInfo = (P_GLUE_INFO_T) wiphy_priv(wiphy);
 	attr = (struct nlattr *)data;
+	if (!nla_ok(attr, data_len))
+		return -EINVAL;
 	nla_strlcpy(cmd, attr, sizeof(cmd));
 	return mtk_cfg80211_process_str_cmd(prGlueInfo, cmd,
 		(data_len > strlen(cmd)) ? strlen(cmd) : data_len);
