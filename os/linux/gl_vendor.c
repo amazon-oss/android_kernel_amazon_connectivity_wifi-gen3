@@ -2186,7 +2186,7 @@ int mtk_cfg80211_vendor_iw_cmd(struct wiphy *wiphy,
 	char cmd[1024] = {0};
 	char *out = cmd;
 	uint16_t cmd_size = sizeof(cmd);
-	char *cmdname = NULL;
+	const char *cmdname = NULL;
 	uint32_t index;
 	int32_t subcmd = 0;
 	char *buffer = NULL;
@@ -2252,6 +2252,7 @@ int mtk_cfg80211_vendor_iw_cmd(struct wiphy *wiphy,
 		i4BytesWritten = -EINVAL;
 		goto error;
 	}
+	cmdname = priv[k].name;
 
 	/* Watch out for sub-ioctls ! */
 	if (priv[k].cmd < SIOCDEVPRIVATE) {
