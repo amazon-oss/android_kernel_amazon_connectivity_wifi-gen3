@@ -2216,14 +2216,15 @@ int mtk_cfg80211_vendor_iw_cmd(struct wiphy *wiphy,
 		goto error;
 	}
 
-	DBGLOG(REQ, INFO, "cmd: %s", data);
 	buffer = (char *) kalMemAlloc(buffer_size, VIR_MEM_TYPE);
 	if (!buffer) {
 		i4BytesWritten = -ENOMEM;
 		goto error;
 	}
 
-	kalStrnCpy(cmd, data, sizeof(cmd) - 1);
+	kalStrnCpy(cmd, data,
+		(data_len < sizeof(cmd)) ? data_len : sizeof(cmd) - 1);
+	DBGLOG(REQ, INFO, "cmd: %s", cmd);
 	wlanCfgParseArgument(cmd, &i4Argc, apcArgv);
 	if (i4Argc < 1) {
 		i4BytesWritten = -EFAULT;
@@ -2479,7 +2480,8 @@ int mtk_cfg80211_vendor_iw_cmd_driver(struct wiphy *wiphy,
 	if (data == NULL || !data_len || !prGlueInfo)
 		return -EINVAL;
 
-	kalStrnCpy(cmd, data, sizeof(cmd) - 1);
+	kalStrnCpy(cmd, data,
+		(data_len < sizeof(cmd)) ? data_len : sizeof(cmd) - 1);
 	i4BytesWritten =
 		priv_driver_cmds(prNetDev, cmd, sizeof(cmd));
 
